@@ -1,0 +1,7 @@
+# Giữ bàn 80°C và lặp bài thử motor Z: MCU shutdown — 29/11/2026
+
+Người vận hành yêu cầu giữ nhiệt bàn rồi thử lại. Live trước lệnh: Klipper ready, `print_stats=cancelled`, T0 active/detected, XYZ homed, QGL chưa applied, X174 Y168 Z10, mọi heater target 0. Người vận hành xác nhận đang quan sát và đường đi trống. Đặt `M140 S80`, chờ bàn trong 79,5–80,5°C liên tục 90 giây, ghi nhiệt bàn và cuộn; không sửa CFG hoặc chạy QGL.
+
+Tại Z3, sáu cửa sổ LDC 2 giây khi bàn giữ 79,99–80,10°C vẫn có range 0,0332–0,0606 mm (trung vị 0,0416 mm), vượt tolerance QGL live 0,010 mm. Cuộn tăng từ khoảng 54,34 đến 55,2°C khi đầu được hạ gần bàn. Bước riêng Z3 +0,20 mm đáp ứng khoảng +0,149 mm; bước −0,20 mm sau hồi vị cho khoảng −0,152 mm. Bài thử dừng tại đây do main MCU shutdown `Missed scheduling of next digital out event`; Z2/Z1/Z chưa lặp nóng. Trước lỗi: bàn 80,0°C, PWM 0,147, main MCU awake 0,503, CAN error/retries 0. Heater power về 0 sau shutdown dù status còn giữ target 80°C.
+
+Lệnh cuối đã ghi là Z3 −0,20 mm và CSV đo cho thấy góc Z3 đi xuống. Bước hồi vị +0,20 mm **chưa gửi được**; Z3 nhiều khả năng còn thấp khoảng 0,20 mm so với mốc ban đầu. Không restart, không home/QGL hay di chuyển thêm. Cần người vận hành kiểm tra góc Z3 và phục hồi sau khi xử lý lỗi MCU; không dùng tọa độ/homing status sau shutdown làm mốc cơ khí. Dữ liệu và log trích trong `extras/diagnostics/2026-11-29-qgl-z-motor/REPORT.vi.md`.

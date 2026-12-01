@@ -1,0 +1,27 @@
+# Quy tắc hiện hành — Voron 5 Tool
+
+Cập nhật: 2026-12-01. Đây là điểm vào cho repository. `../.agents/` và nhật ký cũ chỉ là lịch sử; [tổng hợp và manifest phục hồi](extras/history/2026-12-01/README.vi.md) ghi lại các giai đoạn đã qua.
+
+## Nguồn sự thật và phạm vi
+
+- Địa chỉ production nằm trong file cục bộ bỏ qua Git `.machine.local.env` (`VORON_MOONRAKER_URL`); nếu thiếu, lấy từ người vận hành. Trước khi sửa hoặc triển khai, đọc `print_stats`, homing, toolchanger, `configfile` và log liên quan; đối chiếu với `config/` trong Git. Ghi rõ khác biệt live/Git. `ready` hoặc test offline không chứng minh đã kiểm tra cơ khí.
+- Chỉ `config/` là payload Klipper/Moonraker của repository; `Orca Config/` là preset slicer. Không sửa CFG tồn dư ở workspace cha, backup hoặc cấu hình retired. `toolchanger/readonly-configs/` thuộc KTC-Easy.
+- Ưu tiên log/trạng thái live đúng thời điểm, rồi cấu hình live, cấu hình Git, report mới, cuối cùng mới đến backup/lịch sử. Không dùng tọa độ Z chưa home làm mốc cơ khí.
+- Không triển khai hoặc restart trong lúc đang in, pause, đổi tool hay sấy. Trước mỗi chuyển động, đọc lại trạng thái và xác nhận đường đi. Bàn tối đa trong Git là 120 °C; không nâng giới hạn để né lỗi.
+
+## Kiến trúc và vấn đề còn mở
+
+- KTC-Easy quản lý năm tool. Klipper native LDC1612 trên Manta I²C3 quản lý Z home/QGL/mesh/tap; Axiscope ngoài repository quản lý camera XY; PF2 tháo rời chỉ đo Z tương đối sơ bộ. Z cuối cần lớp đầu có người quan sát. Tháo giá PF2 trước G28, QGL, mesh hoặc in.
+- `[axis_twist_compensation]` X/Y đã được lưu sau hai lượt wizard giấy nguội ngày 01/12. Phép đo lặp xu hướng nhưng LDC tại một điểm biến thiên khoảng 0,038 mm/10 mẫu; chưa chứng minh ray hoặc motor Z lỗi. Xem [report](extras/diagnostics/2026-12-01-axis-twist/REPORT.vi.md) và [quy trình](extras/docs/quy-trinh-do-axis-twist-klipper.vi.md).
+- LDC còn drift/nhịp khoảng 13 giây và QGL nóng không ổn định; main MCU từng shutdown `Missed scheduling of next digital out event` khi giữ nhiệt/đọc LDC. Không tự lặp thử nóng trước khi điều tra. T3 rít khi gắn và Z đổi sau pickup; offset Z T1–T4 đang sơ bộ. Xem [lỗi còn mở](KNOWN_ISSUES.md) và report cuối tháng 11.
+- Live và Git từng khác nhau ở tap offset, QGL, mesh và offset tool. Luôn so lại ngay trước deploy; không đè `SAVE_CONFIG` live chưa được xét duyệt.
+
+## Quy trình thay đổi
+
+1. Đọc section active và bằng chứng hiện tại. Giới hạn thay đổi ở phần có cơ sở.
+2. Trước khi sửa CFG/CONF/SH, lưu bản trước sửa có timestamp và README trong `extras/backups/` cục bộ, đã bỏ theo dõi Git. Không stage bản có CAN UUID, IP, khóa hoặc dữ liệu máy thô.
+3. Kiểm tra cú pháp, include/template và trường hợp ranh giới liên quan. Test offline chỉ chứng minh logic; ghi rõ kiểm tra vật lý còn thiếu.
+4. Ghi nhật ký tiếng Việt cho thay đổi vận hành, gồm giá trị cũ/mới, bằng chứng, trạng thái live và việc chưa xác minh. Cập nhật `KNOWN_ISSUES.md` khi tình trạng còn mở thay đổi.
+5. Stage đúng file, commit message tiếng Anh và push sau khi xem diff. Chỉ deploy/restart khi máy idle và sau khi đối chiếu live; chạy dry run trước thay đổi production.
+
+Chat/nhật ký dùng tiếng Việt; comment CFG, README và commit message dùng tiếng Anh. Yêu cầu mới của người vận hành và trạng thái live có ưu tiên hơn tài liệu lịch sử.

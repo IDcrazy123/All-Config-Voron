@@ -1,0 +1,28 @@
+# Quản lý dữ liệu log máy in
+*.log
+
+# Bảo mật thông tin nhạy cảm (BẢO VỆ TUYỆT ĐỐI)
+*.secrets
+moonraker.secrets
+wpa_supplicant.conf
+*.key
+*.pem
+*.env
+/.machine.local.env
+/config/machine-identities.local.json
+
+# Machine snapshots, raw captures and duplicate Orca analysis exports stay local.
+# Current redacted REPORT.vi.md files are added explicitly when needed.
+/extras/backups/**
+!/extras/backups/README.md
+/extras/audits/**
+/extras/diagnostics/**
+/extras/Orcasilcer setting/**
+
+# Python build/test artifacts
+__pycache__/
+*.py[cod]
+
+# Private Oxplow discovery/evidence and local calibration measurements.
+/extras/Printables-Package/local/
+*.local.json

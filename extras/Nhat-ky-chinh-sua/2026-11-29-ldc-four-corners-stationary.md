@@ -1,0 +1,13 @@
+# Đo LDC1612 đứng yên 60 giây ở bốn góc, bàn nóng và nguội — 29/11/2026
+
+Theo yêu cầu người vận hành, kiểm tra từng góc QGL khi bàn được PID giữ 80°C và khi bàn nguội, heater OFF. Người vận hành xác nhận đang quan sát và đường qua bốn góc trống. Trước thử Klipper ready/idle, T0 active/detected, XYZ homed, QGL chưa áp dụng. Đối chiếu AGENTS.md hiện hành, báo cáo motor Z cùng ngày, cấu hình và trạng thái live; không sửa production CFG.
+
+Ở mỗi góc X330 Y280 / X20 Y280 / X20 Y10 / X330 Y10, giữ Z2,5 đứng yên 20 giây rồi thu raw LDC khoảng 400 Hz trong 60 giây, ghi nhiệt bàn/coil và công suất heater song song. Đầu được nâng về Z10 trước khi sang góc tiếp. Dữ liệu, script và phân tích tại `extras/diagnostics/2026-11-29-ldc-four-corners/`.
+
+Lượt nóng hoàn tất cả bốn góc, bàn 79,96–80,06°C. Mỗi lượt khoảng 24.000 mẫu, không lỗi/overflow. Tín hiệu Z trôi −50,9 đến −104,1 µm trong 60 giây và có nhịp lặp khoảng 12,76–13,47 giây, biên độ một phía 6,3–7,9 µm ở cả bốn góc. Trung vị range ở các cửa sổ 2 giây là 10,2–11,9 µm, ngang tolerance QGL live 10 µm. Không có MCU shutdown trong bốn phép đo đứng yên.
+
+Trong lúc chờ nguội, người vận hành chạy một bản in 105°C. Script chờ dừng khi trạng thái không còn idle. Bản in hoàn tất, T0 được thả; sau khi người vận hành xác nhận sản phẩm đã lấy khỏi bàn và bốn đường di chuyển trống, gắp lại T0 và kiểm tra ready, active/detected, XYZ homed, heater OFF. Cửa sổ ổn định mới sau bản in có bàn span 0,31°C và coil 0,11°C trong 180 giây, ở nhiệt bàn khoảng 31,3°C. Dữ liệu trước bản in lưu riêng để không nhầm với điều kiện đo.
+
+Lượt nguội hoàn tất bốn góc ở cùng thứ tự, bàn 30,63–31,25°C trong các cửa sổ, heater target/power 0. Mỗi lượt khoảng 24.000 mẫu, không lỗi/overflow. Z vẫn trôi −52,3 đến −84,0 µm/60 giây; nhịp raw 12,97–13,63 giây, biên độ quy đổi Z 6,0–6,6 µm. Trung vị range raw cửa sổ 2 giây 9,1–11,7 µm. Cùng nhịp tồn tại khi heater OFF, nên riêng PWM/SSR bàn không phải nguyên nhân bắt buộc. Tần số raw cả nóng/nguội khoảng 11,59–11,61 MHz, tiếp tục vượt giới hạn 10 MHz đã đối chiếu ngày 25/11. Không thể quy hoàn toàn trôi cho nhiệt coil hiển thị vì coil tăng ở đa số lượt nóng nhưng giảm ở tất cả lượt nguội, trong khi Z đều trôi âm. Bản in 105°C xen giữa làm so sánh biên độ hai loạt có nhiễu trạng thái; không suy ra hệ số tác động riêng của heater.
+
+T0 cuối lượt active/detected, đầu X174 Y168 Z10, heater target 0, Klipper ready. Idle timeout từng được tăng tạm 1.800→7.200 giây để giữ trục trong lúc chờ, đã trả lại 1.800 giây và xác nhận trong gcode store. Không sửa CFG, không reload. Số đo Eddy không phải đồng hồ so độc lập; vẫn cần kiểm tra coil/dây, mạch LC và nguồn/I²C cùng mốc khe hở độc lập; Z2 là ưu tiên cơ khí thứ hai theo bài thử motor trước.
