@@ -4,7 +4,7 @@
 
 Repository này chứa **mẫu công khai** cho cấu hình Klipper đang chạy, tích hợp KTC-Easy năm tool, preset OrcaSlicer đã lọc, script triển khai, bộ kiểm tra lớp đầu, hướng dẫn và report chẩn đoán đã che thông tin riêng của máy **Voron 2.4 CoreXY 350 mm**. Định danh CAN và cấu hình mạng chỉ giữ cục bộ, được điền hoặc bảo toàn khi cài. Máy đã hoàn tất các bản in thực tế; [danh sách lỗi](KNOWN_ISSUES.md) nêu phần còn cần kiểm chứng cơ khí.
 
-> **Trước khi dùng một giá trị cho máy:** đối chiếu checkout này với `configfile` live của Klipper. Tap, QGL, mesh và offset tool trên máy từng khác Git. README mô tả dự án và chu trình; trạng thái live mới quyết định thao tác production.
+> **Trước khi dùng một giá trị cho máy:** đối chiếu checkout này với `configfile` live của Klipper. Model scan và touch, QGL, mesh và offset tool có thể khác Git.
 
 ## Mục lục
 
@@ -25,7 +25,7 @@ flowchart LR
     Orca[Preset OrcaSlicer] --> Gcode[PRINT_START / G-code]
     Gcode --> Klipper[Klipper trên CM4 + Manta M8P V2.0]
     Klipper --> KTC[KTC-Easy: gắp/thả T0–T4]
-    Klipper --> LDC[LDC1612 native: Z home, QGL, tap, mesh]
+    Klipper --> Carto[Cartographer V3 CAN: Z home, QGL, touch, mesh]
     Klipper --> Axiscope[Axiscope: camera XY + PF2 đo Z sơ bộ]
     Klipper --> Macros[Vệ sinh, prime, sấy, quạt, LED, recovery]
     KTC --> EBB[Năm EBB36 CAN]
@@ -36,7 +36,7 @@ flowchart LR
 | Host và điều khiển | BTT CM4 trên Manta M8P V2.0; CAN `can0` đến năm EBB36 V1.2 | [Hardware](config/Printer-Setup/hardware.cfg), [tool](config/toolchanger/tools/) |
 | Chuyển động | CoreXY, bốn truyền động Z dây đai; giới hạn Git XY 350 mm/s và 7000 mm/s², Z 80 mm/s và 1000 mm/s² | [Printer](config/printer.cfg), [hardware](config/Printer-Setup/hardware.cfg) |
 | Đổi tool | KTC-Easy, năm dock, cảm biến hiện diện từng tool; đường đi do người dùng quản lý tách khỏi file readonly KTC | [Toolchanger](config/toolchanger/toolchanger-config.cfg) |
-| Mốc bàn | Klipper native LDC1612 trên I²C3 Manta `PA8`/`PC9`, thermistor `PC5`, offset coil X0/Y+35; nozzle tap sau QGL | [Probe và mesh](config/Printer-Setup/calibration-probe.cfg) |
+| Mốc bàn | Cartographer V3 CAN trên shuttle, tâm coil X0/Y+35 | [Probe và mesh](config/Printer-Setup/calibration-probe.cfg) |
 | XY/Z của tool | Camera Axiscope đo XY; công tắc `^PF2` tháo rời tại X81/Y-7 đo Z tương đối sơ bộ; lớp đầu chốt Z cuối | [Hiệu chuẩn](config/Printer-Setup/calibration-probe.cfg) |
 | Bàn và buồng | Bàn AC qua SSR `PA5`, sensor `PB0`, giới hạn Git 120 °C; sensor buồng `PB1` | [Hardware](config/Printer-Setup/hardware.cfg) |
 | Quạt và đèn | Quạt controller/bàn/buồng trên Manta; dải WS2812B và LED từng tool | [Fans/LEDs](config/Printer-Setup/fans-leds.cfg) |
@@ -75,7 +75,7 @@ Mỗi [file T0–T4](config/toolchanger/tools/) sở hữu pin EBB, heater/extru
 
 | Đường dẫn | Vai trò |
 | --- | --- |
-| [`calibration-probe.cfg`](config/Printer-Setup/calibration-probe.cfg) | LDC1612, mesh, helper tap native, bù xoắn trục, Axiscope/PF2 và guard hiệu chuẩn |
+| [`calibration-probe.cfg`](config/Printer-Setup/calibration-probe.cfg) | Cartographer, mesh và hiệu chuẩn Axiscope/PF2 |
 | [`hardware.cfg`](config/Printer-Setup/hardware.cfg) | MCU chính, CoreXY/Z, TMC, bàn nhiệt, sensor buồng |
 | [`fans-leds.cfg`](config/Printer-Setup/fans-leds.cfg) | Quạt điện tử/bàn, LED buồng/tool và hiển thị trạng thái in |
 | [`input-shaper.cfg`](config/Printer-Setup/input-shaper.cfg) | Chống rung, điểm đo ADXL345 và Shake&Tune |
@@ -91,7 +91,7 @@ Mỗi [file T0–T4](config/toolchanger/tools/) sở hữu pin EBB, heater/extru
 
 `printer.cfg` có block `SAVE_CONFIG` do Klipper sinh: hiệu chuẩn probe, hệ số bù xoắn, PID và offset tool. Hãy coi đó là hiệu chuẩn thuộc máy. CFG phần cứng/tool công khai chứa chỗ điền CAN; [installer](config/scripts/install.sh) lấy giá trị từ CFG live hoặc file riêng tư được chỉ định. Không nạp trực tiếp mẫu công khai vào Klipper. File ShakeTune và dữ liệu runtime không theo Git, không được installer chép đè. Xem [quyền sở hữu cấu hình](config/README.vi.md) và [chia sẻ CFG lẻ](extras/docs/sharing-cfg-files.md).
 
-**Khác biệt Git/live quan sát ngày 01/12/2026:** mesh gốc trong Git là 55 × 55 và `tap_z_offset` -0,06 mm, trong khi `configfile` live báo 15 × 15 và -0,05 mm. Ví dụ có ngày này giải thích vì sao phải đọc live lại trước deploy; nó không cho phép tự thay một trong hai giá trị. Cần so riêng block `SAVE_CONFIG`, QGL và offset tool.
+Model scan là dữ liệu hiệu chuẩn cục bộ trong SAVE_CONFIG. Đối chiếu block này, QGL và offset tool trước khi deploy.
 
 `config/KlipperScreen.conf` và `config/crowsnest.conf` chứa cấu hình giao diện/camera trên host. `config/moonraker.conf` là mẫu công khai và không được installer triển khai. Các file này không phải file `[include]` của Klipper.
 
@@ -103,10 +103,10 @@ Start G-code chuẩn nằm trong [`Voron Stealthchanger.json`](Orca%20Config/Vor
 
 `PRINT_START` trong [`print-macros.cfg`](config/Printer-Setup/print-macros.cfg) đi theo các pha:
 
-1. Kiểm tra hiệu chuẩn LDC scan/tap đã lưu, nhãn object cho adaptive mesh, tool/nhiệt yêu cầu, sensor filament, trạng thái pause/recovery và giới hạn bàn.
+1. Kiểm tra model scan và touch Cartographer đã lưu, nhãn object cho adaptive mesh, tool/nhiệt yêu cầu, sensor filament, trạng thái pause/recovery và giới hạn bàn.
 2. Khởi tạo toolchanger, xóa mesh/offset cũ, làm nóng trước, rồi home đủ trục **trước khi** chọn T0.
 3. Chọn T0 ở Z an toàn, xả và lau nozzle; chờ bàn và hoàn tất thời gian ngâm nhiệt đã chọn.
-4. Chạy QGL khi bàn giữ nhiệt, lau lại T0, tap nozzle native, rồi rapid-scan mesh adaptive theo vùng object.
+4. Chạy QGL khi bàn giữ nhiệt, lau lại T0, chạy `CARTOGRAPHER_TOUCH_HOME` rồi quét mesh adaptive theo vùng object.
 5. Trả nhiệt bàn/tool về mức in, prime từng tool được dùng, giữ tool đầu trên shuttle và bật phát hiện crash.
 
 `PRINT_END` quản lý tắt heater/quạt và chỉ dock/park khi trạng thái tool đủ tin cậy. Pause/resume thường kiểm tra tool đang gắn và filament. Khi mất tool, crash handler pause mà không park XYZ để người vận hành kiểm tra cơ khí trước. Runout có lọc nhấp nháy. Exclusion nhiều tool được guard vì Klipper từng dùng chung trạng thái đùn không đúng; nhãn object vẫn cần để tạo adaptive mesh. Xem [giới hạn hiện tại](KNOWN_ISSUES.md) trước khi dựa vào một nhánh recovery.
@@ -123,7 +123,7 @@ Start G-code chuẩn nằm trong [`Voron Stealthchanger.json`](Orca%20Config/Vor
 
 Camera Axiscope đo XY của các tool. Công tắc PF2 phía trước tháo rời chỉ cho **Z tương đối sơ bộ** bằng `CALIBRATE_COARSE_Z_OFFSETS CONFIRM=1` có người quan sát; tháo giá trước G28, QGL, tap, mesh hoặc in. Xác nhận hai trạng thái nhả/nhấn bằng `QUERY_ENDSTOPS`, kiểm tra đường chạy trước khi đo. Kết quả công tắc không thay thế test lớp đầu. Axiscope không tự ghi CFG và các lệnh gộp XYZ đời cũ bị chặn. Xem [quy trình StealthChanger](extras/docs/huong-dan-he-thong-stealthchanger.md).
 
-Klipper native LDC1612 tạo mốc bàn. [Hướng dẫn scan/tap/mesh](extras/docs/huong-dan-ldc1612-scan-tap-mesh.vi.md) trình bày các bước hiệu chuẩn và xác nhận riêng. Ngày 01/12/2026, hai lượt wizard giấy có người quan sát đã lưu hệ số `[axis_twist_compensation]` X/Y; [báo cáo đo](extras/diagnostics/2026-12-01-axis-twist/REPORT.vi.md) giải thích vì sao xu hướng đó chưa chứng minh ray cong hay motor Z hỏng. Đọc [quy trình bù xoắn](extras/docs/quy-trinh-do-axis-twist-klipper.vi.md) trước khi sửa hệ số.
+Cartographer V3 CAN cung cấp mốc bàn. Dùng [quy trình Cartographer](extras/docs/cartographer-v3-can-commissioning.vi.md) để hiệu chuẩn scan và kiểm tra QGL. [LDC1612 đã nghỉ hưu](extras/docs/huong-dan-ldc1612-scan-tap-mesh.vi.md).
 
 ## OrcaSlicer và bộ kiểm tra lớp đầu
 
@@ -153,7 +153,7 @@ VORON_DEPLOY_DRY_RUN=1 bash config/scripts/install.sh
 
 Xem kết quả dry run và `configfile` live. Chỉ khi máy đã xác nhận idle, chạy `bash config/scripts/install.sh` không có biến dry run. Installer từ chối khi đang in, pause, đổi tool, sấy/benchmark hoặc không đọc được trạng thái; kiểm tra `SAVE_CONFIG` live; xác nhận link readonly KTC và patch `tool_crash`; lưu backup có timestamp ở máy; chép file do repository quản lý mà không dùng `rsync --delete`. File riêng ở đích, dữ liệu sinh tự động và runtime Axiscope/KTC ngoài repo được giữ. `VORON_ALLOW_CALIBRATION_REPLACE=1` chỉ dành cho trường hợp đã xem xét rõ việc thay hiệu chuẩn live.
 
-Installer lấy `@VORON_CAN_MAIN@` và `@VORON_CAN_T0@` đến `@VORON_CAN_T4@` từ CFG live, điền vào payload tạm riêng tư rồi xóa khi thoát. Máy cài mới chưa có CFG live cần file JSON riêng với khóa `MAIN`, `T0` … `T4`, mỗi giá trị là 12 ký tự hex; truyền đường dẫn tuyệt đối bằng `VORON_IDENTITIES_FILE`. Giữ file đó ngoài Git. `moonraker.conf` tracked chỉ là ví dụ loopback, **không được installer chép lên máy**; cấu hình mạng Moonraker được quản lý cục bộ.
+Installer lấy `@VORON_CAN_MAIN@` cùng `@VORON_CAN_CARTOGRAPHER@` và `@VORON_CAN_T0@` đến `@VORON_CAN_T4@` từ CFG live, điền vào payload tạm riêng tư rồi xóa khi thoát. Máy cài mới chưa có CFG live cần file JSON riêng với khóa `MAIN`, `CARTOGRAPHER`, `T0` … `T4`, mỗi giá trị là 12 ký tự hex; truyền đường dẫn tuyệt đối bằng `VORON_IDENTITIES_FILE`. Giữ file đó ngoài Git. `moonraker.conf` tracked chỉ là ví dụ loopback, **không được installer chép lên máy**; cấu hình mạng Moonraker được quản lý cục bộ.
 
 Sau khi xem các file đã chép, restart dịch vụ liên quan **khi máy idle** và kiểm tra Klipper ready, registry/cảm biến tool, `CALIBRATION_STATUS`, `CHECK_OFFSETS`, heater, quạt. G28, QGL, tap, pickup và lớp đầu đều cần kiểm chứng vật lý riêng có người quan sát; parse offline hoặc trạng thái `ready` chưa đủ.
 
@@ -163,10 +163,10 @@ Cập nhật thông thường qua **Mainsail → Settings → Machine → Update
 
 Repository giữ [nhật ký kỹ thuật gần đây](extras/Nhat-ky-chinh-sua/), [report chẩn đoán đã che](extras/diagnostics/), [hướng dẫn](extras/docs/README.vi.md) và [quy tắc backup cục bộ](extras/backups/README.md). Dữ liệu máy thô và bản sao cấu hình ở máy cục bộ, không theo Git. [Tổng hợp lịch sử 01/12/2026](extras/history/2026-12-01/README.vi.md) gom các sự cố cũ; manifest của nó chỉ mục file đã nghỉ hưu trong backup riêng tư. Nhánh `main` công khai bắt đầu từ cây file đã rà soát. Xem [ghi chú quyền riêng tư](extras/docs/privacy-and-security.md) về giới hạn của việc xóa lịch sử.
 
-[Lỗi còn mở](KNOWN_ISSUES.md) gồm: main MCU `Missed scheduling of next digital out event` khi LDC hoạt động lúc nóng; LDC drift và QGL tinh chưa ổn định; chưa xác định nguyên nhân cơ khí của xu hướng bù xoắn; T3 rít và đổi cao độ sau pickup; tap/lớp đầu còn cần nghiệm thu. Hệ số đã lưu, một lượt QGL đạt hoặc Klipper `ready` không tự chứng minh phần cứng đã ổn.
+Các vấn đề còn mở gồm lỗi thời gian main MCU khi giữ nhiệt, kiểm tra touch và lớp đầu với Cartographer, và độ lặp cao độ sau khi gắp T3. Xem [danh sách lỗi](KNOWN_ISSUES.md).
 
 ## Dùng dự án cho máy khác
 
-Đây **không phải** profile Voron dùng chung. Trước khi tái sử dụng, phải ánh xạ MCU/CAN, dây, vùng in, định mức motor/heater, dock, hình học probe/công tắc, nozzle/filament, mảng tool trong slicer và toàn bộ hiệu chuẩn đã lưu sang máy đích. Tự tạo lại PID, model/tap LDC, mesh, offset tool, input shaper và bù xoắn trên máy đó. File readonly KTC phải do installer của máy nhận quản lý. [Hướng dẫn thích nghi](extras/docs/machine-adaptation.md) và [chia sẻ CFG lẻ](extras/docs/sharing-cfg-files.md) ghi rõ quyền sở hữu và điều kiện cần.
+Trước khi tái sử dụng profile, đối chiếu MCU/CAN, dây, vùng in, định mức motor/heater, dock, hình học probe/công tắc, nozzle/filament, mảng tool trong slicer và toàn bộ hiệu chuẩn đã lưu với máy đích. Hiệu chuẩn lại PID, model scan và touch Cartographer, mesh, offset tool, input shaper và bù xoắn trên máy đó. File readonly KTC do installer của máy nhận quản lý. [Hướng dẫn thích nghi](extras/docs/machine-adaptation.md) và [chia sẻ CFG lẻ](extras/docs/sharing-cfg-files.md) ghi rõ quyền sở hữu và điều kiện cần.
 
 Nền tảng dự án: [Voron Design](https://vorondesign.com/), [StealthChanger](https://stealthchanger.com/), [KTC-Easy](https://github.com/jwellman80/klipper-toolchanger-easy), [Axiscope](https://github.com/nic335/Axiscope), [Klipper Eddy Probe](https://www.klipper3d.org/Eddy_Probe.html), [Mainsail](https://mainsail.xyz/) và [Klippain Shake&Tune](https://github.com/Frix-x/klippain-shaketune).

@@ -4,7 +4,7 @@
 
 This repository contains a **public template** for the working Klipper configuration, five-tool KTC-Easy integration, sanitized OrcaSlicer presets, deployment scripts, first-layer toolkit, operating guides and redacted diagnostic reports for one **Voron 2.4 350 mm CoreXY**. Machine CAN identities and network settings stay local and are rendered or preserved during installation. The printer has completed real prints; the [open issues](KNOWN_ISSUES.md) describe what still needs physical verification.
 
-> **Before using a machine value:** compare this checkout with Klipper's live `configfile`. Live tap, QGL, mesh and tool offsets have differed from Git. This README explains the project and its workflow; it is not a substitute for a live-state check.
+> **Before using a machine value:** compare this checkout with Klipper's live `configfile`. Scan and touch models, QGL, mesh and tool offsets can differ from Git.
 
 ## Contents
 
@@ -25,7 +25,7 @@ flowchart LR
     Orca[OrcaSlicer profiles] --> Gcode[PRINT_START / G-code]
     Gcode --> Klipper[Klipper on CM4 + Manta M8P V2.0]
     Klipper --> KTC[KTC-Easy: T0–T4 pickup and docks]
-    Klipper --> LDC[Native LDC1612: Z home, QGL, tap, mesh]
+    Klipper --> Carto[Cartographer V3 CAN: Z home, QGL, touch, mesh]
     Klipper --> Axiscope[Axiscope: camera XY + attended PF2 coarse Z]
     Klipper --> Macros[Cleaning, priming, dryer, fans, LEDs, recovery]
     KTC --> EBB[Five EBB36 CAN toolboards]
@@ -36,7 +36,7 @@ flowchart LR
 | Host and controller | BTT CM4 on Manta M8P V2.0; CAN `can0` to five EBB36 V1.2 toolboards | [Hardware](config/Printer-Setup/hardware.cfg), [tools](config/toolchanger/tools/) |
 | Motion | CoreXY; four belted Z drives; Git limits XY 350 mm/s and 7000 mm/s², Z 80 mm/s and 1000 mm/s² | [Main config](config/printer.cfg), [hardware](config/Printer-Setup/hardware.cfg) |
 | Tool changes | KTC-Easy, five docks and per-tool presence sensing; user-owned paths and geometry are separate from KTC's readonly files | [Toolchanger](config/toolchanger/toolchanger-config.cfg) |
-| Bed reference | Native Klipper LDC1612 on Manta I²C3 `PA8`/`PC9`, thermistor `PC5`, coil offset X0/Y+35; nozzle tap after QGL | [Probe and mesh](config/Printer-Setup/calibration-probe.cfg) |
+| Bed reference | Shuttle-mounted Cartographer V3 CAN, coil offset X0/Y+35 | [Probe and mesh](config/Printer-Setup/calibration-probe.cfg) |
 | Tool XY and relative Z | Axiscope camera for XY; removable `^PF2` switch at X81/Y-7 for preliminary relative Z; attended first layer for final Z | [Calibration](config/Printer-Setup/calibration-probe.cfg) |
 | Bed and chamber | AC bed via SSR `PA5`, sensor `PB0`, Git bed maximum 120 °C; chamber sensor `PB1` | [Hardware](config/Printer-Setup/hardware.cfg) |
 | Cooling and lighting | Manta controller/chamber/bed fans; chamber WS2812B strip and toolhead LEDs | [Fans and LEDs](config/Printer-Setup/fans-leds.cfg) |
@@ -75,7 +75,7 @@ Each [T0–T4 file](config/toolchanger/tools/) owns its EBB pinout, heater/extru
 
 | Path | Role |
 | --- | --- |
-| [`config/Printer-Setup/calibration-probe.cfg`](config/Printer-Setup/calibration-probe.cfg) | LDC1612, mesh, native tap helper, axis-twist section, Axiscope/PF2 and calibration guards |
+| [`config/Printer-Setup/calibration-probe.cfg`](config/Printer-Setup/calibration-probe.cfg) | Cartographer, bed mesh and Axiscope/PF2 calibration |
 | [`hardware.cfg`](config/Printer-Setup/hardware.cfg) | Main MCU, CoreXY/Z steppers, TMC drivers, bed and chamber sensors |
 | [`fans-leds.cfg`](config/Printer-Setup/fans-leds.cfg) | Electronics/bed fans, chamber/tool LEDs and print-state indications |
 | [`input-shaper.cfg`](config/Printer-Setup/input-shaper.cfg) | Input shaping, ADXL345 resonance point and Shake&Tune |
@@ -91,7 +91,7 @@ Each [T0–T4 file](config/toolchanger/tools/) owns its EBB pinout, heater/extru
 
 `printer.cfg` contains Klipper's generated `SAVE_CONFIG` block: probe calibration, axis-twist coefficients, PID and tool offsets. Treat it as machine-owned calibration. Public hardware/tool CFGs contain CAN placeholders; [the installer](config/scripts/install.sh) renders them from the printer's existing local CFGs or an explicitly supplied private identity file. Do not load the public templates directly into Klipper. Generated ShakeTune files and other runtime data are not versioned or copied by the installer. See [configuration ownership](config/README.md) and [individual CFG sharing](extras/docs/sharing-cfg-files.md).
 
-**Observed Git/live difference on 2026-12-01:** the Git base mesh was 55 × 55 and `tap_z_offset` was -0.06 mm, while live `configfile` reported 15 × 15 and -0.05 mm. This dated comparison illustrates why deployment requires a fresh live read. It does not authorize replacing either value. The generated `SAVE_CONFIG` block needs its own comparison, as do QGL and tool offsets.
+Scan models are stored in the machine's SAVE_CONFIG. Compare that block, QGL and tool offsets before deployment.
 
 `config/KlipperScreen.conf` and `config/crowsnest.conf` hold host-side UI/camera settings. `config/moonraker.conf` is a public Moonraker example and is excluded from deployment. None of them are Klipper `[include]` files.
 
@@ -103,10 +103,10 @@ The canonical machine start G-code is stored in [`Voron Stealthchanger.json`](Or
 
 `PRINT_START` in [`print-macros.cfg`](config/Printer-Setup/print-macros.cfg) performs these phases:
 
-1. Check saved LDC scan/tap calibration, object labels for adaptive mesh, requested tools and temperatures, filament sensors, pause/recovery state and bed limit.
+1. Check saved Cartographer scan and touch models, object labels for adaptive mesh, requested tools and temperatures, filament sensors, pause/recovery state and bed limit.
 2. Initialize the toolchanger, clear old mesh/offsets, preheat, then home all axes **before** selecting T0.
 3. Select T0 at safe Z, purge and clean it for probing; wait for the bed and complete the selected heat soak.
-4. Run QGL with the bed held at temperature, wipe T0 again, perform native nozzle tap, then rapid-scan the adaptive object mesh.
+4. Run QGL with the bed held at temperature, wipe T0 again, run `CARTOGRAPHER_TOUCH_HOME`, then scan the adaptive object mesh.
 5. Restore bed/tool print temperatures, prime each used tool, leave the selected first tool mounted and enable crash detection.
 
 `PRINT_END` owns heater/fan shutdown and a guarded dock/park sequence. Normal pause and resume check the mounted tool and filament. A tool-presence crash uses a pause without XYZ parking, so recovery starts with physical inspection. Filament-runout handling includes a debounce path. Multi-tool object exclusion is guarded because the audited Klipper runtime can share extrusion state incorrectly; object labels are still needed to define the adaptive mesh. Read [current limitations](KNOWN_ISSUES.md) before relying on a recovery path.
@@ -123,7 +123,7 @@ The canonical machine start G-code is stored in [`Voron Stealthchanger.json`](Or
 
 Axiscope's camera workflow measures tool XY. The removable front PF2 switch gives **coarse relative Z**, with a supervised `CALIBRATE_COARSE_Z_OFFSETS CONFIRM=1` run; its holder must be removed before G28, QGL, tap, mesh or printing. Verify released and pressed states with `QUERY_ENDSTOPS` and inspect the tool path first. The switch result does not replace a first-layer Z test. Automatic Axiscope config writes and retired combined-XYZ offset commands are disabled. Follow the [StealthChanger procedure](extras/docs/huong-dan-he-thong-stealthchanger.en.md).
 
-Native Klipper LDC1612 supplies the bed reference. The [scan/tap/mesh guide](extras/docs/huong-dan-ldc1612-scan-tap-mesh.vi.md) covers its separate calibration and validation steps. On 2026-12-01, attended paper-wizard passes saved X/Y `[axis_twist_compensation]` coefficients; the [measurement report](extras/diagnostics/2026-12-01-axis-twist/REPORT.vi.md) explains why that trend alone does not prove a bent rail or failed Z motor. Use the [axis-twist workflow](extras/docs/quy-trinh-do-axis-twist-klipper.vi.md) before changing those coefficients.
+Cartographer V3 CAN supplies the bed reference. See the [Cartographer workflow](extras/docs/cartographer-v3-can-commissioning.vi.md) for scan calibration and QGL checks. [LDC1612 is retired](extras/docs/huong-dan-ldc1612-scan-tap-mesh.vi.md).
 
 ## OrcaSlicer and first-layer tools
 
@@ -153,7 +153,7 @@ VORON_DEPLOY_DRY_RUN=1 bash config/scripts/install.sh
 
 Review the dry-run output and live `configfile`. Only while the printer is verified idle, run `bash config/scripts/install.sh` without the dry-run assignment. The installer refuses printing, pause, tool changes, dryer/benchmark activity or unknown state; checks live `SAVE_CONFIG`; verifies KTC readonly links and the reviewed `tool_crash` patch; saves a timestamped printer-side backup; and copies repository-owned files without `rsync --delete`. It preserves destination-only files, generated data and external Axiscope/KTC runtimes. `VORON_ALLOW_CALIBRATION_REPLACE=1` is reserved for an explicitly reviewed live-calibration replacement.
 
-The installer resolves `@VORON_CAN_MAIN@` and `@VORON_CAN_T0@` through `@VORON_CAN_T4@` from existing machine-local CFGs, renders them in a private temporary payload and removes it on exit. A first installation without live CFGs requires a private JSON file with keys `MAIN`, `T0` … `T4` and 12-character hexadecimal values; pass its absolute path as `VORON_IDENTITIES_FILE`. Keep that file outside Git. The tracked `moonraker.conf` is a loopback-only example and is **not** copied by the installer; configure Moonraker network access on the printer.
+The installer resolves `@VORON_CAN_MAIN@` plus `@VORON_CAN_CARTOGRAPHER@` and `@VORON_CAN_T0@` through `@VORON_CAN_T4@` from existing machine-local CFGs, renders them in a private temporary payload and removes it on exit. A first installation without live CFGs requires a private JSON file with keys `MAIN`, `CARTOGRAPHER`, `T0` … `T4` and 12-character hexadecimal values; pass its absolute path as `VORON_IDENTITIES_FILE`. Keep that file outside Git. The tracked `moonraker.conf` is a loopback-only example and is **not** copied by the installer; configure Moonraker network access on the printer.
 
 After reviewing the copied files, restart the affected services **while idle** and verify Klipper readiness, tool registration/detection, `CALIBRATION_STATUS`, `CHECK_OFFSETS`, heaters and fans. Home, QGL, tap, pickup and a first layer each need attended physical checks; an offline parse or `ready` state is not physical acceptance.
 
@@ -163,10 +163,10 @@ For ordinary updates use **Mainsail → Settings → Machine → Update Manager 
 
 The repository retains recent [engineering journals](extras/Nhat-ky-chinh-sua/), redacted [diagnostic reports](extras/diagnostics/), [operating documents](extras/docs/README.md) and the [local-backup policy](extras/backups/README.md). Raw machine captures and configuration backups remain local and are ignored by Git. The [2026-12-01 history summary](extras/history/2026-12-01/README.vi.md) consolidates older incidents; its manifest indexes retired files held only in a private backup. The public `main` branch starts from the reviewed tree. See the [privacy note](extras/docs/privacy-and-security.md) for the limits of history removal.
 
-The current [issue list](KNOWN_ISSUES.md) tracks: main-MCU `Missed scheduling of next digital out event` during heated LDC work; LDC drift and inconsistent fine QGL; uncertainty in the mechanical interpretation of axis-twist measurements; T3 binding/pickup height variation; and remaining first-layer/tap acceptance. Do not infer a hardware root cause from a saved coefficient, a single successful QGL, or Klipper `ready`.
+Open items include main-MCU timing under heat, Cartographer touch and first-layer verification, and T3 pickup height variation. See the [issue list](KNOWN_ISSUES.md).
 
 ## Using this project on another printer
 
-This is **not** a universal Voron profile. Before reusing it, map MCU/CAN identities, wiring, build area, motor and heater ratings, tool docks, probe/switch geometry, nozzle/filament hardware, slicer arrays and every saved calibration to the destination printer. Regenerate PID, LDC model/tap, mesh, tool offsets, input shaping and axis-twist data there. Keep the receiver's KTC readonly files under its own installer. The [machine adaptation guide](extras/docs/machine-adaptation.md) and [individual CFG guide](extras/docs/sharing-cfg-files.md) list the ownership and prerequisites.
+Before reusing this profile, map MCU/CAN identities, wiring, build area, motor and heater ratings, tool docks, probe/switch geometry, nozzle/filament hardware, slicer arrays and every saved calibration to the destination printer. Recalibrate PID, Cartographer scan and touch models, mesh, tool offsets, input shaping and axis twist there. Keep the receiver's KTC readonly files under its own installer. The [machine adaptation guide](extras/docs/machine-adaptation.md) and [individual CFG guide](extras/docs/sharing-cfg-files.md) list the ownership and prerequisites.
 
 Project foundations: [Voron Design](https://vorondesign.com/), [StealthChanger](https://stealthchanger.com/), [KTC-Easy](https://github.com/jwellman80/klipper-toolchanger-easy), [Axiscope](https://github.com/nic335/Axiscope), [Klipper Eddy Probe](https://www.klipper3d.org/Eddy_Probe.html), [Mainsail](https://mainsail.xyz/) and [Klippain Shake&Tune](https://github.com/Frix-x/klippain-shaketune).

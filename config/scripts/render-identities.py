@@ -22,11 +22,11 @@ FILES = {
     "toolchanger/tools/T2.cfg": ("T2",),
     "toolchanger/tools/T3.cfg": ("T3",),
     "toolchanger/tools/T4.cfg": ("T4",),
-    "diagnostics/ldc-main-only.cfg": ("MAIN",),
-    "diagnostics/ldc-only.cfg": ("MAIN", "T0"),
+    "Printer-Setup/calibration-probe.cfg": ("CARTOGRAPHER",),
 }
 LIVE_FILES = {
     "MAIN": "Printer-Setup/hardware.cfg",
+    "CARTOGRAPHER": "Printer-Setup/calibration-probe.cfg",
     **{f"T{n}": f"toolchanger/tools/T{n}.cfg" for n in range(5)},
 }
 
@@ -60,7 +60,7 @@ def from_file(path: Path) -> dict[str, str]:
 
 def validate(values: dict[str, str]) -> None:
     if set(values) != set(LIVE_FILES):
-        raise ValueError("Machine identities require MAIN and T0 through T4")
+        raise ValueError("Machine identities require MAIN, CARTOGRAPHER, and T0 through T4")
     if any(not isinstance(v, str) or not UUID_VALUE_RE.fullmatch(v) for v in values.values()):
         raise ValueError("Each CAN UUID must contain exactly 12 hexadecimal characters")
     if len({v.lower() for v in values.values()}) != len(values):

@@ -1,5 +1,7 @@
 # Hiệu chuẩn LDC1612 trong Klipper trên Voron 5 Tool
 
+**Lịch sử đến 03/12/2026.** Đầu dò LDC1612 đã tháo. Xem [quy trình Cartographer hiện hành](cartographer-v3-can-commissioning.vi.md) cho máy đang dùng.
+
 Dùng Console của Mainsail và chạy từng khối theo thứ tự. Hướng dẫn này dành cho T0, bàn ABS 100°C, vòi đo 150°C và cảm biến LDC1612 trên shuttle. Vị trí giữa bàn là X174 Y168. Lưới đối chiếu trong hướng dẫn là 15×15 ở Z2. Nút Calibrate trong Mainsail chạy quét liên tục 55×55 theo cấu hình máy; `PRINT_START` dùng adaptive mesh, quét vùng vật thể cộng lề 10 mm và tự thu nhỏ số điểm từ mật độ lưới 55×55 của cấu hình máy. Nếu vùng in không chứa điểm X174 Y168, Klipper có thể đo thêm một điểm mốc Z ở giữa bàn.
 
 **Sau khi thay bo/cuộn LDC1612:** drive current, mô hình chiều cao, ngưỡng tap và mesh của đầu dò cũ không phải kết quả hiệu chuẩn của đầu dò mới. Không chạy `G28 Z`, QGL, tap, mesh hoặc `PRINT_START` dựa trên các giá trị cũ. Xác nhận dây, offset và khoảng hở thật trước; dùng [quy trình hiệu chuẩn lần đầu của Klipper](https://www.klipper3d.org/Eddy_Probe.html#performing-initial-calibration-when-homing-with-probe) nếu đã xóa mô hình cũ. Các khối có `G28` bên dưới chỉ áp dụng sau khi mô hình Z của cảm biến mới đã được lưu và xác minh.

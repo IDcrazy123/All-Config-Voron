@@ -82,7 +82,7 @@ class InstallerTests(unittest.TestCase):
             'fi\n', newline='\n')
         identities = self.root / 'machine-identities.local.json'
         identities.write_text(json.dumps({key: f'{index:012x}' for index, key in
-                                          enumerate(('MAIN', 'T0', 'T1', 'T2', 'T3', 'T4'), 1)}))
+                                          enumerate(('MAIN', 'CARTOGRAPHER', 'T0', 'T1', 'T2', 'T3', 'T4'), 1)}))
         for p in bin_dir.iterdir():
             p.chmod(0o755)
         self.server = http.server.ThreadingHTTPServer(('127.0.0.1', 0), Handler)

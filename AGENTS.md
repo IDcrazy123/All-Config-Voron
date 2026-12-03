@@ -1,6 +1,6 @@
 # Quy tắc hiện hành — Voron 5 Tool
 
-Cập nhật: 2026-12-01. Đây là điểm vào cho repository. `../.agents/` và nhật ký cũ chỉ là lịch sử; [tổng hợp và manifest phục hồi](extras/history/2026-12-01/README.vi.md) ghi lại các giai đoạn đã qua.
+Cập nhật: 2026-12-03. Đây là điểm vào cho repository. `../.agents/` và nhật ký cũ chỉ là lịch sử; [tổng hợp và manifest phục hồi](extras/history/2026-12-01/README.vi.md) ghi lại các giai đoạn đã qua.
 
 ## Nguồn sự thật và phạm vi
 
@@ -11,10 +11,10 @@ Cập nhật: 2026-12-01. Đây là điểm vào cho repository. `../.agents/` v
 
 ## Kiến trúc và vấn đề còn mở
 
-- KTC-Easy quản lý năm tool. Klipper native LDC1612 trên Manta I²C3 quản lý Z home/QGL/mesh/tap; Axiscope ngoài repository quản lý camera XY; PF2 tháo rời chỉ đo Z tương đối sơ bộ. Z cuối cần lớp đầu có người quan sát. Tháo giá PF2 trước G28, QGL, mesh hoặc in.
-- `[axis_twist_compensation]` X/Y đã được lưu sau hai lượt wizard giấy nguội ngày 01/12. Phép đo lặp xu hướng nhưng LDC tại một điểm biến thiên khoảng 0,038 mm/10 mẫu; chưa chứng minh ray hoặc motor Z lỗi. Xem [report](extras/diagnostics/2026-12-01-axis-twist/REPORT.vi.md) và [quy trình](extras/docs/quy-trinh-do-axis-twist-klipper.vi.md).
-- LDC còn drift/nhịp khoảng 13 giây và QGL nóng không ổn định; main MCU từng shutdown `Missed scheduling of next digital out event` khi giữ nhiệt/đọc LDC. Không tự lặp thử nóng trước khi điều tra. T3 rít khi gắn và Z đổi sau pickup; offset Z T1–T4 đang sơ bộ. Xem [lỗi còn mở](KNOWN_ISSUES.md) và report cuối tháng 11.
-- Live và Git từng khác nhau ở tap offset, QGL, mesh và offset tool. Luôn so lại ngay trước deploy; không đè `SAVE_CONFIG` live chưa được xét duyệt.
+- KTC-Easy quản lý năm tool. Cartographer V3 CAN trên shuttle quản lý Z home/QGL/mesh/touch; Axiscope ngoài repository quản lý camera XY; PF2 tháo rời chỉ đo Z tương đối sơ bộ. Z cuối cần lớp đầu có người quan sát. Tháo giá PF2 trước G28, QGL, mesh hoặc in.
+- `[axis_twist_compensation]` X/Y của cấu hình cũ từng được lưu sau hai lượt wizard giấy nguội ngày 01/12. Phép đo lặp xu hướng nhưng LDC tại một điểm biến thiên khoảng 0,038 mm/10 mẫu; chưa chứng minh ray hoặc motor Z lỗi. Xem [report](extras/diagnostics/2026-12-01-axis-twist/REPORT.vi.md) và [quy trình](extras/docs/quy-trinh-do-axis-twist-klipper.vi.md).
+- LDC1612 đã tháo và các lần đo được giữ làm lịch sử. Main MCU từng shutdown `Missed scheduling of next digital out event` khi giữ nhiệt/đọc LDC. Không tự lặp thử nóng trước khi điều tra. T3 rít khi gắn và Z đổi sau pickup; offset Z T1–T4 đang sơ bộ. Xem [lỗi còn mở](KNOWN_ISSUES.md) và report cuối tháng 11.
+- So model scan/touch Cartographer, QGL, mesh và offset tool giữa live và Git. Luôn so lại ngay trước deploy; không đè `SAVE_CONFIG` live chưa được xét duyệt.
 
 ## Quy trình thay đổi
 

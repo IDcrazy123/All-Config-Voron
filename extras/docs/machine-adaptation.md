@@ -17,7 +17,7 @@ These improvements cover the helpers described here. Other upstream routines, pa
 
 | Input | Where to change | How to choose it |
 | --- | --- | --- |
-| MCU identity and CAN interface | `config/Printer-Setup/hardware.cfg`, `config/toolchanger/tools/Tn.cfg` | Keep public placeholders. The installer renders discovered UUIDs from live CFGs or a private `VORON_IDENTITIES_FILE`; match the physical CAN topology. |
+| MCU identity and CAN interface | `config/Printer-Setup/hardware.cfg`, `config/Printer-Setup/calibration-probe.cfg`, `config/toolchanger/tools/Tn.cfg` | Keep public placeholders. The installer renders discovered UUIDs from live CFGs or a private `VORON_IDENTITIES_FILE`; match the physical CAN topology. |
 | Motor/driver/endstop pins and directions | `hardware.cfg`, `Tn.cfg` | Use board schematics and verified wiring; test one axis at a time while attended. |
 | Travel limits | `hardware.cfg` `[stepper_*]`; `printer.cfg` `[printer]` | Measure usable travel and clearance; do not infer limits from nominal bed size. |
 | Extruder/heater/fan mapping | Each `[tool ...]` and associated extruder/fan sections | Set `tool_number`, `extruder`, `fan`, `detection_pin`; provide the matching `Tn` macro. A generic fan is required by these shutdown helpers. |
@@ -68,7 +68,7 @@ For a different cleaning station, edit its coordinates once in `CLEAN_NOZZLE`; t
 2. Replace MCU/pin/travel/dock inputs before importing calibration. Keep heater verification enabled and preserve upstream-owned readonly links.
 3. Generate PID, probe models, twist compensation, mesh, tool offsets and shaper results for your machine. This repository's `printer.cfg` `SAVE_CONFIG` block contains data belonging to this printer. Do not copy that block as your calibration.
 4. Adapt Orca's per-extruder arrays and `Tn_TEMP` clauses, including every used tool. Renaming the printer also requires reviewing `compatible_printers` and inherited presets.
-5. Install compatible KTC-Easy, native Klipper LDC1612 support, Axiscope, ShakeTune and the reviewed `tool_crash` runtime. The deployer integrates their configuration and applies its small crash patch; it does not install the external projects.
+5. Install compatible KTC-Easy, the Cartographer Klipper plugin, Axiscope, ShakeTune and the reviewed `tool_crash` runtime. The deployer integrates their configuration and applies its small crash patch; it does not install the external projects.
 6. Run offline checks, preview deployment, review its file changes, and commission homing/detection/heaters/docks/cleaning/first-layer behavior while attended. Offline rendering cannot prove clearance or wiring.
 
 ## Preview and deploy

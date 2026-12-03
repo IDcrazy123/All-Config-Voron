@@ -14,7 +14,7 @@ Each of the 19 user-owned CFGs now describes its scope and prerequisites at the 
 4. Adapt the values identified below **where they already live**. Retain the receiver's verified PID, tool offsets, motion limits and current settings. A hardware reference containing another machine's pins/UUIDs is not ready until reconciled with the actual machine.
 5. Check configuration loading while idle. Verify sensors and tool registry before attended feature tests. Native axis bounds do not prove that a route clears docks, clips, spools or printed objects.
 
-Include order cannot substitute for a missing plugin or command. These files do not install KTC, native Klipper LDC1612 support, Axiscope, ShakeTune, or `tool_crash`.
+Include order cannot substitute for a missing plugin or command. These files do not install KTC, the Cartographer Klipper plugin, Axiscope, ShakeTune, or `tool_crash`.
 
 ## Feature files
 
@@ -60,8 +60,8 @@ These files can be sent individually for reuse/review, but their headers explici
 | [hardware.cfg](../../config/Printer-Setup/hardware.cfg) | Manta MCU identity and every native pin/stepper/driver/sensor/bed section; reconcile against actual wiring/specifications. Retain the receiver's own travel and bed PID. |
 | [fans-leds.cfg](../../config/Printer-Setup/fans-leds.cfg) | Fan wiring/controllers, LED chains and status helpers. Shared `_PRINT_STATE` and Mainsail client/RESUME/cancel integration are defined in `print-macros.cfg`; LED wrappers retain their existing state updates. Dynamic tool enumeration does not make different LED names/index layouts compatible. Includes startup LED/controller behavior. |
 | [input-shaper.cfg](../../config/Printer-Setup/input-shaper.cfg) | Own measured frequencies/type/damping, actual accelerometer and accessible probe point. Omit `[shaketune]` and its commands when that plugin is absent. Check KTC inherited damping too. |
-| [calibration-probe.cfg](../../config/Printer-Setup/calibration-probe.cfg) | Native LDC1612 and Axiscope installation, coil offsets, mesh/probe pins and switch geometry. Synchronize Axiscope switch geometry with `_CALIBRATION_SWITCH` in toolchanger-config. CFG orchestration adds final-return clearance; physical PF2 commissioning remains required. |
-| [print-macros.cfg](../../config/Printer-Setup/print-macros.cfg) | Owns `_PRINT_STATE`, combined KTC/Mainsail RESUME, `_CLIENT_VARIABLE` and cancel cleanup, plus the T0/LDC1612/QGL/cleaner/prime/bed-fan lifecycle. LED helpers and post-resume/post-cancel LED sync remain in `fans-leds.cfg`. Supply equivalent existing commands before copying; retain the receiver's probe/first-layer procedure. Benchmark is optional. Finish/recovery guards are implemented locally; multi-tool exclusion is blocked while the native defect remains. |
+| [calibration-probe.cfg](../../config/Printer-Setup/calibration-probe.cfg) | Cartographer V3 CAN and Axiscope installation, CAN UUID, coil offsets, mesh limits and switch geometry. Synchronize Axiscope switch geometry with `_CALIBRATION_SWITCH` in toolchanger-config. CFG orchestration adds final-return clearance; physical PF2 commissioning remains required. |
+| [print-macros.cfg](../../config/Printer-Setup/print-macros.cfg) | Owns `_PRINT_STATE`, combined KTC/Mainsail RESUME, `_CLIENT_VARIABLE` and cancel cleanup, plus the T0/Cartographer/QGL/cleaner/prime/bed-fan lifecycle. LED helpers and post-resume/post-cancel LED sync remain in `fans-leds.cfg`. Supply equivalent existing commands before copying; retain the receiver's probe/first-layer procedure. Benchmark is optional. Finish/recovery guards are implemented locally; multi-tool exclusion is blocked while the native defect remains. |
 | [printer.cfg](../../config/printer.cfg) | Complete entrypoint/include graph and machine calibration reference. Send the feature CFG instead for a single-feature request. Never import its SAVE_CONFIG PID/offsets as another machine's calibration. |
 
 ## Verification and remaining limits

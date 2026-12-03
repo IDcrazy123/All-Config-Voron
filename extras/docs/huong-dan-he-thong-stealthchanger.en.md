@@ -2,7 +2,7 @@
 
 [Tiếng Việt](huong-dan-he-thong-stealthchanger.md) | [Project](../../README.md) | [Open issues](../../KNOWN_ISSUES.md)
 
-KTC-Easy manages five docks and tool pickup. Native Klipper LDC1612 on the Manta I²C3 bus provides bed-referenced Z home, QGL, mesh and nozzle tap. Axiscope handles camera XY and attended coarse relative Z through the removable PF2 switch. Attended first-layer prints establish final production Z.
+KTC-Easy manages five docks and tool pickup. Cartographer V3 CAN provides bed-referenced Z home, QGL, mesh and nozzle touch. Axiscope handles camera XY and attended coarse relative Z through the removable PF2 switch. Attended first-layer prints establish final production Z.
 
 ## Before motion or printing
 
@@ -11,7 +11,7 @@ KTC-Easy manages five docks and tool pickup. Native Klipper LDC1612 on the Manta
 3. Confirm the requested tool is physically on the shuttle and reported by its presence sensor before tool motion. Stop on a mismatch. T3 has an unresolved pickup-dependent height change; see [open issues](../../KNOWN_ISSUES.md).
 4. Do not use an unhomed Z reading as a mechanical coordinate. Keep the Z15 tool-change transit clearance defined in `_CALIBRATION_SWITCH`.
 
-`PRINT_START` owns the print sequence in `config/Printer-Setup/print-macros.cfg`. Review that file and live settings before a new procedure or deployment. Saved LDC calibration, successful homing, QGL, tap and mesh are separate checks; Klipper `ready` does not establish a good first layer. Hot QGL and MCU timing remain under investigation.
+`PRINT_START` owns the print sequence in `config/Printer-Setup/print-macros.cfg`. Review that file and live settings before a new procedure or deployment. Saved Cartographer models, successful homing, QGL, touch and mesh are separate checks; Klipper `ready` does not establish a good first layer. Hot QGL and MCU timing remain under investigation.
 
 ## Tool calibration
 
@@ -22,4 +22,4 @@ KTC-Easy manages five docks and tool pickup. Native Klipper LDC1612 on the Manta
 5. Use Axiscope's camera workflow for XY, review values, back up the active CFG and apply approved offsets manually. Automatic Axiscope config writes are disabled. Verify every final Z through an attended first layer, then review `CHECK_OFFSETS`.
 6. Remove the holder before any subsequent G28, QGL, mesh, tap or print.
 
-The older `CALIBRATE_ALL_OFFSETS`, `CALIBRATE_NOZZLE_PROBE_OFFSET` and KTC automatic offset writers are intentionally blocked. Refer to [LDC scan/tap/mesh](huong-dan-ldc1612-scan-tap-mesh.vi.md), [axis-twist measurement](quy-trinh-do-axis-twist-klipper.vi.md) and [historical failure signatures](legacy-calibration-troubleshooting.md) for their separate purposes.
+The older `CALIBRATE_ALL_OFFSETS`, `CALIBRATE_NOZZLE_PROBE_OFFSET` and KTC automatic offset writers are intentionally blocked. Refer to [Cartographer calibration](cartographer-v3-can-commissioning.vi.md), [axis-twist measurement](quy-trinh-do-axis-twist-klipper.vi.md) and [historical failure signatures](legacy-calibration-troubleshooting.md) for their separate purposes.
