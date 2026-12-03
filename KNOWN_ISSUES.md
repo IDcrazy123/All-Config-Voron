@@ -1,6 +1,6 @@
 # Current production issues
 
-Updated 2026-12-02. This is the active issue list. Older incidents and retired Cartographer/TKC work are summarized in [the cleanup history](extras/history/2026-12-01/README.vi.md); original files are retained only in the private pre-rewrite backup.
+Updated 2026-12-03. This is the active issue list. Older incidents and retired Cartographer/TKC work are summarized in [the cleanup history](extras/history/2026-12-01/README.vi.md); original files are retained only in the private pre-rewrite backup.
 
 ## Main MCU timing shutdown during heated LDC work
 
@@ -19,6 +19,8 @@ After one verified T0 → T1 → T2 → T3 → T4 → T0 cycle, three consecutiv
 With the PEI plate removed, stationary raw LDC still showed a 13.56 s cycle. The maximum reading at Z0.75 in the prior coordinate system was 198.97 kHz below the production G28 trigger threshold. Refit the calibrated build surface before production Z homing. The Klipper source confirms that the 100 ms QGL scan window largely preserves this slow raw oscillation. The resonant frequency reported by the driver remains above the documented 10 MHz sensor range. See the [source review and bare bed measurements](extras/Nhat-ky-chinh-sua/2026-12-02-klipper-eddy-source-bare-bed.md).
 
 Drive codes 20 and 21 both retained the approximately 13.6 s raw LDC cycle. The median frequency at the center moved down by about 79 kHz at code 20 and 156 kHz at code 21 relative to code 19. Both trial scan QGL runs using the code 19 calibration aborted on rising range. Code 21 required a lower scan height to remain inside the old calibration. Production was restored to code 19. Evaluate a different drive setting with a separately calibrated Z curve before using it for homing or printing. See the [drive current comparison](extras/Nhat-ky-chinh-sua/2026-12-02-ldc-drive-current-20-21.md).
+
+On 2026-12-03, OptoTap QGL passed at 0.0075 mm tolerance after 20 Z travel cycles and after an intentional +0.150 mm Z2 motor adjustment. After a subsequent 10 verified tool changes that returned to T0, OptoTap QGL aborted at 0.024575 mm, and an independent four-point check measured 0.016402 mm. A Z2 spot reading also moved 0.051 mm between visits without individual Z motor commands. The Z drives demonstrated recovery from controlled tilt, while the tool mount, tap mechanism and actual bed gap remain possible contributors to repeatability after tool changes. See the [OptoTap recovery and tool-cycle test](extras/Nhat-ky-chinh-sua/2026-12-03-optotap-z-recovery-and-tool-cycles.md).
 
 ## Tool pickup and final Z offsets
 
