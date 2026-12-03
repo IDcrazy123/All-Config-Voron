@@ -1,32 +1,17 @@
-# Active Klipper configuration payload
+# Klipper configuration
 
-[English](README.md) | [Tiếng Việt](README.vi.md) | [Project](../README.md)
+[Tiếng Việt](README.vi.md) · [Project](../README.md)
 
-This is the repository-owned payload for `~/printer_data/config`. `scripts/install.sh` excludes Markdown and generated calibration data, preserves local runtime files, and checks idle state before writing. Live `SAVE_CONFIG` may differ from Git; compare it before deployment.
+[`printer.cfg`](printer.cfg) is the entry point. It loads the KTC-Easy includes, then [the probe, hardware and macros](Printer-Setup/). The repository owns [the tool profiles and dock paths](toolchanger/). KTC-Easy manages its readonly symlinks. Oxplow, speed tests and the heater benchmark are optional includes.
 
-## Include chain and ownership
+## Deployment
 
-`printer.cfg` loads KTC-Easy's readonly include, then `Printer-Setup/calibration-probe.cfg`, `hardware.cfg`, `fans-leds.cfg`, `input-shaper.cfg`, `nozzle-clean.cfg`, `prime-lines.cfg`, `print-macros.cfg`, `filament-dryer.cfg` and `tool-crash.cfg`. Optional `oxplow_runtime.cfg`, `test-speed.cfg` and `tool-temp-bench.cfg` includes are disabled by default. Enable only the needed one and restart while idle.
+1. Install the required Klipper modules and verify KTC-Easy links. Cartographer V3 CAN uses the [Cartographer plugin](../extras/docs/cartographer-v3-can-commissioning.vi.md). See [machine adaptation](../extras/docs/machine-adaptation.md) for the full dependency list.
+2. From the repository root, run `VORON_DEPLOY_DRY_RUN=1 bash config/scripts/install.sh` on an idle printer host. Review the results and compare the live `SAVE_CONFIG`, including scan/touch models and tool offsets.
+3. Run the installer while idle, then restart the affected service and check Klipper readiness and tool detection. The installer backs up files, preserves Moonraker network settings and refuses a different autosave block by default. Use `VORON_ALLOW_CALIBRATION_REPLACE=1` only after reviewing the replacement. [Deployment script](scripts/install.sh)
 
-| Path | Owner |
-| --- | --- |
-| `printer.cfg` | Git/user: main include, motion limits and saved calibration |
-| `Printer-Setup/*.cfg` | Git/user: hardware, probing and operational macros |
-| `toolchanger/toolchanger-config.cfg`, `toolchanger/tools/T*.cfg` | Git/user: tool workflow, boards and docks |
-| `toolchanger/readonly-configs/` | KTC-Easy; do not hand-edit |
-| `scripts/` | Git/user: deployment integration and machine-local CAN rendering |
-| `moonraker.conf` | Public loopback-only example; installer preserves the live file |
+The installer renders `@VORON_CAN_*@` using existing local CFGs. For a first install, set `VORON_IDENTITIES_FILE` to a private JSON file with keys `MAIN`, `CARTOGRAPHER` and `T0` through `T4`. Each value is a unique 12-digit hex UUID. Use rendered files with Klipper and keep the JSON outside Git.
 
-Axiscope is an external service for camera XY and attended PF2 coarse relative Z. Cartographer V3 CAN provides Z home, QGL, mesh and nozzle touch. The PF2 holder must be removed for G28, QGL, mesh and printing. Use `QUERY_ENDSTOPS` before an attended `CALIBRATE_COARSE_Z_OFFSETS CONFIRM=1`; its result is preliminary. Final Z requires a first layer. Axiscope automatic offset writes and retired combined-XYZ helpers are blocked.
+For updates, use Mainsail's All-Config-Voron entry or the [archive update script](scripts/update.sh) while the printer is idle.
 
-The base mesh is 20 × 20. `PRINT_START` scans an adaptive region and requires both scan and touch models. Models are machine-local. See the [Cartographer workflow](../extras/docs/cartographer-v3-can-commissioning.vi.md).
-
-## Deployment and calibration
-
-Use [machine adaptation](../extras/docs/machine-adaptation.md) before sharing this payload. The [individual CFG guide](../extras/docs/sharing-cfg-files.md) lists module prerequisites. Preview with `VORON_DEPLOY_DRY_RUN=1 bash config/scripts/install.sh` on an idle target host. The installer backs up live files, preserves KTC-Easy links and destination-only runtime data, and refuses a differing live `SAVE_CONFIG` block by default. `VORON_ALLOW_CALIBRATION_REPLACE=1` is only for a reviewed replacement.
-
-Public hardware and tool CFGs use `@VORON_CAN_*@` placeholders. The installer resolves them from existing printer-local CFGs in a private temporary payload. For a first installation, set `VORON_IDENTITIES_FILE` to an absolute path outside Git containing JSON keys `MAIN`, `CARTOGRAPHER`, `T0`, `T1`, `T2`, `T3`, and `T4` with unique 12-character hexadecimal CAN values. Never load the public CFG templates directly into Klipper. The installer does not copy `moonraker.conf`; configure its network and authorization locally.
-
-Generated ShakeTune plots remain local under `Generated-Data/` and are not versioned. `oxplow_runtime.cfg` provides optional `_OXPLOW_CHECK` 2.3.2 for matching [Oxplow files](../extras/Printables-Package/README.md); enable its include and restart while idle before running generated G-code.
-
-After deployment, verify Klipper readiness, `CALIBRATION_STATUS`, `CHECK_OFFSETS`, tool detection, heaters and fans. Homing, QGL, tap, tool pickup and printing require separate attended physical verification.
+[Individual CFG dependencies](../extras/docs/sharing-cfg-files.md) · [Operator checklist](../extras/docs/huong-dan-he-thong-stealthchanger.en.md)

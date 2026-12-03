@@ -12,3 +12,10 @@
 - Lượt QGL 18:50–18:51 có khoảng max–min bốn điểm lần lượt 0,024496 → 0,010361 → 0,001728 mm, so với ngưỡng 0,007500 mm. Đã khép lỗi hội tụ QGL trong điều kiện PETG đã thử.
 - Touch calibration xác minh ngưỡng 720 với 10 trung vị mẫu. Khoảng max–min 0,012 mm, độ lệch chuẩn 0,003200 mm. `SAVE_CONFIG` lúc 18:54 lưu model touch `default`. Klipper nạp lại cả hai model, với Z offset touch −0,050 mm. Chuỗi in PETG và lớp đầu vẫn cần kiểm tra.
 - Main MCU không báo lại lỗi lập lịch trong lượt hiệu chuẩn và QGL ở 80 °C. Tình trạng sau đổi tool, ở nhiệt độ ABS và độ lặp cao độ T3 vẫn theo dõi riêng. [Danh sách vấn đề hiện hành](../../KNOWN_ISSUES.md)
+
+## Sau khi lưu touch và chạy bản in ABS
+
+- Ở bàn 80 °C, QGL đạt 0,006379 mm sau khi lưu touch. Máy thực hiện hai vòng đổi tool, qua đủ T0–T4 và về T0. Lượt QGL tiếp theo đạt 0,002334 mm ở cùng ngưỡng 0,007500 mm.
+- Khi khởi động bản in ABS, bàn đo được 105,1 °C và T0 khoảng 150 °C. QGL giảm 0,027930 → 0,009961 → 0,007375 mm. `CARTOGRAPHER_TOUCH_HOME` tại X174 Y168 điều chỉnh Z −0,164 mm. Máy đã quét mesh adaptive và vào bản in. Quan sát từ log xác nhận chu trình khởi động, chưa đánh giá trực tiếp bề mặt lớp đầu.
+- Người vận hành xác nhận đã sửa lỗi gắp T3 và lỗi khó hội tụ QGL. Lỗi lập lịch khi giữ nhiệt được ghi trong giai đoạn dùng LDC1612. Giữ các báo cáo cũ làm lịch sử.
+- Đối chiếu với bản Cartographer trước khi chuyển sang LDC1612 và khôi phục thứ tự `PRINT_START` trong Git: giữ nhiệt bàn, QGL, lau T0, touch, gia nhiệt tool prime đầu tiên trong lúc quét mesh adaptive, rồi prime. Render offline ba trường hợp khớp thứ tự lệnh cũ và vẫn kiểm tra model cùng nhãn object. Bản để triển khai chỉ đổi một macro. Lúc rà soát, máy vẫn đang in và bản mới nằm ở thư mục staging riêng. [Danh sách vấn đề hiện hành](../../KNOWN_ISSUES.md)
