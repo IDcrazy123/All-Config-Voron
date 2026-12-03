@@ -163,7 +163,7 @@ For ordinary updates use **Mainsail → Settings → Machine → Update Manager 
 
 The repository retains recent [engineering journals](extras/Nhat-ky-chinh-sua/), redacted [diagnostic reports](extras/diagnostics/), [operating documents](extras/docs/README.md) and the [local-backup policy](extras/backups/README.md). Raw machine captures and configuration backups remain local and are ignored by Git. The [2026-12-01 history summary](extras/history/2026-12-01/README.vi.md) consolidates older incidents; its manifest indexes retired files held only in a private backup. The public `main` branch starts from the reviewed tree. See the [privacy note](extras/docs/privacy-and-security.md) for the limits of history removal.
 
-Open items include main-MCU timing under heat, Cartographer touch and first-layer verification, and T3 pickup height variation. See the [issue list](KNOWN_ISSUES.md).
+Open items include the PETG first layer, Cartographer QGL at ABS temperature, T3 pickup height variation and monitoring main-MCU timing under heat. See the [issue list](KNOWN_ISSUES.md).
 
 ## Using this project on another printer
 

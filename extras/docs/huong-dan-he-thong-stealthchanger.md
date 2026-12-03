@@ -11,7 +11,7 @@ KTC-Easy quản lý năm dock và pickup tool. Cartographer V3 CAN cung cấp m�
 3. Xác nhận tool yêu cầu thật sự trên shuttle và cảm biến hiện diện báo đúng trước khi chuyển tool. Dừng nếu khác. T3 còn thay đổi cao độ theo pickup; xem [lỗi còn mở](../../KNOWN_ISSUES.md).
 4. Không lấy Z chưa home làm tọa độ cơ khí. Giữ khoảng đi lại Z15 khi đổi tool theo `_CALIBRATION_SWITCH`.
 
-`PRINT_START` điều khiển chu trình in trong `config/Printer-Setup/print-macros.cfg`. Đọc file này cùng cấu hình live trước khi đổi quy trình hoặc deploy. Model Cartographer đã lưu, G28, QGL, touch và mesh thành công là những phép kiểm tra riêng; Klipper `ready` không chứng minh lớp đầu đạt. QGL nóng và lỗi thời gian MCU vẫn cần điều tra.
+`PRINT_START` điều khiển chu trình in trong `config/Printer-Setup/print-macros.cfg`. Đọc file này cùng cấu hình live trước khi đổi quy trình hoặc deploy. Cartographer đã đạt QGL ở mốc bàn PETG 80 °C. Xem [các vấn đề còn mở](../../KNOWN_ISSUES.md) để biết các bước xác minh in còn thiếu và lịch sử lỗi thời gian MCU.
 
 ## Hiệu chuẩn tool
 

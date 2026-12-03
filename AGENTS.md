@@ -12,8 +12,9 @@ Cập nhật: 2026-12-03. Đây là điểm vào cho repository. `../.agents/` v
 ## Kiến trúc và vấn đề còn mở
 
 - KTC-Easy quản lý năm tool. Cartographer V3 CAN trên shuttle quản lý Z home/QGL/mesh/touch; Axiscope ngoài repository quản lý camera XY; PF2 tháo rời chỉ đo Z tương đối sơ bộ. Z cuối cần lớp đầu có người quan sát. Tháo giá PF2 trước G28, QGL, mesh hoặc in.
+- Đã khép lỗi hội tụ QGL ở điều kiện PETG đã thử. Sau khi hiệu chuẩn scan lại ở bàn 80 °C, T0 150 °C, QGL đạt 0,001728 mm ở ngưỡng 0,007500 mm. Theo dõi riêng các điều kiện in khác và độ lặp sau đổi tool trong [danh sách lỗi](KNOWN_ISSUES.md).
 - `[axis_twist_compensation]` X/Y của cấu hình cũ từng được lưu sau hai lượt wizard giấy nguội ngày 01/12. Phép đo lặp xu hướng nhưng LDC tại một điểm biến thiên khoảng 0,038 mm/10 mẫu; chưa chứng minh ray hoặc motor Z lỗi. Xem [report](extras/diagnostics/2026-12-01-axis-twist/REPORT.vi.md) và [quy trình](extras/docs/quy-trinh-do-axis-twist-klipper.vi.md).
-- LDC1612 đã tháo và các lần đo được giữ làm lịch sử. Main MCU từng shutdown `Missed scheduling of next digital out event` khi giữ nhiệt/đọc LDC. Không tự lặp thử nóng trước khi điều tra. T3 rít khi gắn và Z đổi sau pickup; offset Z T1–T4 đang sơ bộ. Xem [lỗi còn mở](KNOWN_ISSUES.md) và report cuối tháng 11.
+- LDC1612 đã tháo và các lần đo được giữ làm lịch sử. Main MCU từng shutdown `Missed scheduling of next digital out event` khi giữ nhiệt trong các phép thử cũ. T3 rít khi gắn và Z đổi sau pickup. Offset Z T1–T4 đang sơ bộ. Xem [lỗi còn mở](KNOWN_ISSUES.md) và báo cáo cuối tháng 11.
 - So model scan/touch Cartographer, QGL, mesh và offset tool giữa live và Git. Luôn so lại ngay trước deploy; không đè `SAVE_CONFIG` live chưa được xét duyệt.
 
 ## Quy trình thay đổi

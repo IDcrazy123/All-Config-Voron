@@ -11,7 +11,7 @@ KTC-Easy manages five docks and tool pickup. Cartographer V3 CAN provides bed-re
 3. Confirm the requested tool is physically on the shuttle and reported by its presence sensor before tool motion. Stop on a mismatch. T3 has an unresolved pickup-dependent height change; see [open issues](../../KNOWN_ISSUES.md).
 4. Do not use an unhomed Z reading as a mechanical coordinate. Keep the Z15 tool-change transit clearance defined in `_CALIBRATION_SWITCH`.
 
-`PRINT_START` owns the print sequence in `config/Printer-Setup/print-macros.cfg`. Review that file and live settings before a new procedure or deployment. Saved Cartographer models, successful homing, QGL, touch and mesh are separate checks; Klipper `ready` does not establish a good first layer. Hot QGL and MCU timing remain under investigation.
+`PRINT_START` owns the print sequence in `config/Printer-Setup/print-macros.cfg`. Review that file and live settings before a new procedure or deployment. Cartographer QGL passed at the PETG bed setting of 80 °C. See [current issues](../../KNOWN_ISSUES.md) for remaining print checks and the history of MCU timing faults.
 
 ## Tool calibration
 

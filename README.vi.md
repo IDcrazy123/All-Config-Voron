@@ -163,7 +163,7 @@ Cập nhật thông thường qua **Mainsail → Settings → Machine → Update
 
 Repository giữ [nhật ký kỹ thuật gần đây](extras/Nhat-ky-chinh-sua/), [report chẩn đoán đã che](extras/diagnostics/), [hướng dẫn](extras/docs/README.vi.md) và [quy tắc backup cục bộ](extras/backups/README.md). Dữ liệu máy thô và bản sao cấu hình ở máy cục bộ, không theo Git. [Tổng hợp lịch sử 01/12/2026](extras/history/2026-12-01/README.vi.md) gom các sự cố cũ; manifest của nó chỉ mục file đã nghỉ hưu trong backup riêng tư. Nhánh `main` công khai bắt đầu từ cây file đã rà soát. Xem [ghi chú quyền riêng tư](extras/docs/privacy-and-security.md) về giới hạn của việc xóa lịch sử.
 
-Các vấn đề còn mở gồm lỗi thời gian main MCU khi giữ nhiệt, kiểm tra touch và lớp đầu với Cartographer, và độ lặp cao độ sau khi gắp T3. Xem [danh sách lỗi](KNOWN_ISSUES.md).
+Các vấn đề còn mở gồm lớp đầu PETG, QGL Cartographer ở nhiệt độ ABS, độ lặp cao độ khi gắp T3 và theo dõi lỗi lập lịch main MCU khi giữ nhiệt. Xem [danh sách lỗi](KNOWN_ISSUES.md).
 
 ## Dùng dự án cho máy khác
 
