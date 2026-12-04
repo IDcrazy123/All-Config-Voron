@@ -1,10 +1,10 @@
 # Current production issues
 
-Updated 2026-12-03.
+Updated 2026-12-04.
 
 ## Open checks
 
-- **First layer.** Verify the restored Cartographer `PRINT_START` in a supervised print. It heats the first purge tool during adaptive mesh. T1–T4 still need final first-layer Z verification. [Operator guide](extras/docs/huong-dan-he-thong-stealthchanger.en.md) · [Saved offsets](extras/Nhat-ky-chinh-sua/2026-11-27-apply-pf2-z-offsets-temporary-t3.md)
+- **First layer.** PF2 was repeated at 150 C for all five tools on 2026-12-04 and its median relative Z values were saved as preliminary offsets. ABS Oxplow ramp prints for T0/T2 completed; the operator chose the middle region in both, so no additional Z correction was applied. The fixed-Z confirmation was stopped on request and remains open. T1/T3/T4 require their own first-layer checks later. T1's new PF2 median (-0.1864 mm) differs from the previous stored value (-0.3913 mm) by 0.2049 mm, so inspect seating and verify before printing with T1. [PF2 journal](extras/Nhat-ky-chinh-sua/2026-12-04-pf2-five-tool-z-and-oxplow-abs.md) · [Operator guide](extras/docs/huong-dan-he-thong-stealthchanger.en.md)
 
 ## Closed and historical
 

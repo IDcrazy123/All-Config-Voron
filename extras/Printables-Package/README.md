@@ -17,9 +17,10 @@ in its leading comments. Check installation without motion or heating:
 _OXPLOW_CHECK VERSION=2.3.2 STAGE=install
 ```
 
-`profiles/` contains seven profiles for this repository's exact machine: PETG
-T0–T4 together, ABS T0–T4 together, and each PETG tool separately. PETG uses
-230/70 C; ABS uses 250/100 C, from the existing repository material baseline.
+`profiles/` contains nine profiles for this repository's exact machine: PETG
+T0–T4 together, ABS T0–T4 together, each PETG tool separately, and ABS T0/T2
+separately. PETG uses 230/70 C; ABS uses 250/100 C, from the existing repository
+material baseline.
 `reviewed=true` records the reviewed machine/macro contract, not a new physical
 calibration or a promise of compatibility with other machines.
 
@@ -61,6 +62,10 @@ Checked-in `output/` files are machine-specific examples generated from the
 tracked profiles, accompanied by SVG previews and reports. Start with a single
 tool and supervise the print. Regenerate after changing the prime contract,
 stored tool offsets, nozzle, material or start/end macros.
+
+The ABS T0/T2 single-tool files were prepared for attended first-layer tests
+after the 2026-12-04 PF2 measurement. Their saved Z values are guards only;
+the T1/T3/T4 PF2 values remain preliminary until their own first-layer tests.
 
 ## Read the patch
 
