@@ -14,6 +14,6 @@ Public Klipper configuration and OrcaSlicer presets for a 350 mm Voron 2.4. A CM
 
 ## Print sequence
 
-`PRINT_START` homes before picking up T0. With the bed stabilized, it runs QGL, wipes T0 and sets Z with `CARTOGRAPHER_TOUCH_HOME`. The first purge tool heats during adaptive mesh. The macro primes the used tools before handing control to the sliced file. Use the [operator guide](extras/docs/huong-dan-he-thong-stealthchanger.en.md) for Orca inputs and checks before movement.
+`PRINT_START` homes before picking up T0. With the bed stabilized, it runs QGL, wipes T0, sets Z with `CARTOGRAPHER_TOUCH_HOME`, and runs `BED_MESH_CALIBRATE METHOD=scan ADAPTIVE=1`. It then restores the bed and first purge tool temperature together and primes every used tool before handing control to the sliced file. Manual QGL accepts an empty shuttle or any verified mounted tool (`T0`–`T4`), and maintenance/calibration macros soft-reject during active prints/pauses so KTC is not uninitialized by accidental clicks. Use the [operator guide](extras/docs/huong-dan-he-thong-stealthchanger.en.md) for Orca inputs and checks before movement.
 
 Keep CAN identities, network settings and machine calibration local. Compare the live `SAVE_CONFIG` before deploying. [Privacy policy](extras/docs/privacy-and-security.md)

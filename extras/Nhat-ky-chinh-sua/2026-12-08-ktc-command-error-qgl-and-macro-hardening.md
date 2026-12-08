@@ -1,0 +1,37 @@
+# 08/12/2026 — In nối bản ABS, tìm nguyên nhân KTC `uninitialized`, mở QGL cho shuttle rỗng và gia cố toàn bộ macro
+
+## 1. Sự cố dừng bản in & kết quả in nối
+
+- **Sự cố:** Trong bản in `Boxturtle_ABS_4h44m.gcode` (25 layer, cao `5,04 mm`), lúc `19:55:55` người vận hành bấm nhầm `CLEAN_NOZZLE`. Macro từ chối bằng `action_raise_error("CLEAN_NOZZLE is allowed only while print state is idle or starting")`.
+- **Nguyên nhân gốc trong KTC-Easy (`toolchanger.py`, dòng 82 & 139–142):** `Toolchanger` đăng ký event `"gcode:command_error"` gọi `_handle_command_error()`, đặt `status = 'uninitialized'`, `active_tool = None` và xóa `gcode_transform.tool = None` mỗi khi phát sinh bất kỳ `gcode.CommandError` nào. Do lệnh từ UI không hủy ngay SD print và `T0` có offset `0/0/0`, bản in chạy thêm 26 phút tới dòng `538560` (`T2`, Layer 23 `Z=4,64 mm`, Prime Tower `X=181,733 Y=40,599`) lúc `20:22:07` thì báo `Cannot select tool, toolchanger status is uninitialized` và `virtual_sdcard` tự gọi `CANCEL_PRINT`.
+- **In nối thành công:** Vì `CANCEL_PRINT` bỏ qua di chuyển khi KTC `uninitialized` và người vận hành giữ nhiệt bàn `100 °C` (XYZ còn homed, QGL còn hiệu lực, motor XYZ còn khóa), đã nâng tạm `idle_timeout` lên `7200 s`, chạy `INITIALIZE_TOOLCHANGER` + `VERIFY_TOOL_DETECTED T=0` (0 chuyển động), tạo file `Boxturtle_ABS_4h44m_RESUME_L23.gcode` nối chính xác từ dòng `538560` (nạp `Besh_Mesh_PETG_80` bù `+0,134 mm` so với `+0,160 mm` ban đầu tại prime tower, nhấc an toàn `Z=15 mm` trước khi đổi `T2`). Bản in nối hoàn tất 100% (`8872,8 mm` nhựa, `44,2` phút, `PRINT_END` cất `T2` và đỗ shuttle rỗng thành công). Đã xóa file resume tạm khỏi `gcodes/` sau khi xong để tránh bấm nhầm file không `G28`.
+
+## 2. Đánh giá góc nhìn mới & các thay đổi đã áp dụng
+
+- **Chống reset KTC khi bấm nhầm nút lúc đang in/pause:** Đổi toàn bộ 25 macro bảo trì/chuẩn bị/hiệu chuẩn/chẩn đoán sang kiểm tra `print_busy` đầu tiên và từ chối mềm bằng `RESPOND TYPE=error` (không `action_raise_error`), đồng thời giữ nguyên `action_raise_error` trong pha `starting` của `PRINT_START`:
+  - `config/toolchanger/toolchanger-config.cfg`: bọc guard cho `TOOL_ALIGN_START`, `TOOL_ALIGN_TEST`, `TOOL_ALIGN_DONE`, `TOOL_BED_MESH_CALIBRATE` (trước đây chưa chặn khi đang in/pause).
+  - `config/Printer-Setup/print-macros.cfg`: `G32`, `QUAD_GANTRY_LEVEL`, `PRINT_START`, `EXCLUDE_OBJECT`, `RESUME`.
+  - `config/Printer-Setup/nozzle-clean.cfg`: `CLEAN_NOZZLE` (bảo vệ `PURGE_AND_CLEAN`) và `_CLEAN_NOZZLE_PURGE/_WIPE_PATH/_PARK`.
+  - `config/Printer-Setup/prime-lines.cfg`: `PRIME_LINES` và `_PRIME_LINES_TOOL`.
+  - `config/Printer-Setup/filament-dryer.cfg`: `START_DRYER` (đưa `print_active` lên đầu, bỏ kiểm tra `max_temp` trùng lặp, kiểm tra khớp cảm biến tool khi `has_detection` trước `PARK=1`).
+  - `config/Printer-Setup/calibration-probe.cfg`: `CALIBRATE_MOVE_OVER_PROBE`, `CALIBRATE_COARSE_Z_OFFSETS`, `CALIBRATE_ALL_OFFSETS`, `CALIBRATE_NOZZLE_PROBE_OFFSET`, `_SAVE_TOOL_OFFSET`, `_SAVE_Z_TOOL_OFFSET`.
+  - `config/Printer-Setup/test-speed.cfg` & `tool-temp-bench.cfg`: `TEST_SPEED`, `TEST_Z_SPEED`, `MEASURE_TOOL_HEATUP`.
+- **Cho phép QGL với shuttle rỗng (lỗi ngày 05–06/12):** Log `2026-12-05` và `2026-12-06` ghi 3 lần `QGL requires a registered tool mounted and detected` khi chạy QGL trên shuttle rỗng (`active None`) sau `PRINT_END`. Đổi `_CARTOGRAPHER_REQUIRE_MOUNTED_TOOL` thành `_CARTOGRAPHER_REQUIRE_QGL_TOOL_STATE`, chấp nhận shuttle rỗng (`active == detected == -1`) hoặc bất kỳ tool `T0`–`T4` khớp cảm biến khi KTC `ready`; vẫn từ chối khi lệch cảm biến hoặc trạng thái lỗi.
+- **Bảo vệ `PAUSE` / `RESUME` / `[idle_timeout]` / hết nhựa (từ log 07/12):**
+  - Thêm `gcode:` cho `[idle_timeout]`: khi đang `is_paused`, chỉ tắt nhiệt tất cả đầu phun và đặt `RESUME.idle_state = True`, giữ bàn nhiệt và motor XYZ để không mất home/bong chi tiết; khi không pause vẫn `TURN_OFF_HEATERS` + `M84`.
+  - Cải thiện `RESUME` / `_RESUME_AFTER_TOOL_CHECK` / `_RESUME_FINALIZE`: tách rõ lỗi mất home XYZ, sai tool và hết nhựa qua `RESPOND TYPE=error` + hộp thoại Mainsail thay vì `action_raise_error`.
+  - `_FILAMENT_RUNOUT_PAUSE`: đổi tọa độ đỗ từ `Y=10` sang `Y=120` (`params_safe_y`) tránh chạm dock T2 trên chi tiết cao.
+  - `PAUSE`: bỏ qua khi máy idle; nếu `toolchanger.status != "ready"` (kể cả `uninitialized`) chuyển sang `_TOOL_CRASH_SAFE_PAUSE`.
+- **Đồng bộ Git theo live đã duyệt:** Đồng bộ `PRINT_START` (`METHOD=scan`, `TEMPERATURE_WAIT` trước touch & prime), `calibration-probe.cfg` (`speed: 200`, `probe_count: 21, 21`, `[axis_twist_compensation]`) và `input-shaper.cfg` (`43,6 Hz / 0,124` X; `33,4 Hz / 0,080` Y). Cập nhật `AGENTS.md`, `KNOWN_ISSUES.md`, `README.md`, `README.vi.md` và các tài liệu hướng dẫn trong `extras/docs/`.
+
+## 3. Sao lưu, triển khai & kiểm tra sau restart
+
+- **Sao lưu trước sửa:**
+  - Cục bộ ngoài Git: `extras/backups/macro-safety-hardening-20261208-205329/` (kèm `README.md` và SHA-256 Git/live).
+  - Trên máy in: `~/printer_data/config_backups/macro-safety-hardening-20261208-213100/`.
+- **Kiểm tra offline:** `check_public_privacy.py` đạt; `test_render_identities.py` đạt; harness Klipper/Jinja2 biên dịch sạch toàn bộ 67 macro + `[idle_timeout]`, xác nhận 25/25 macro đã bảo vệ chỉ xuất đúng 1 dòng `RESPOND TYPE=error` khi gọi trong lúc in/pause, QGL nhận shuttle rỗng và `T0`–`T4` đồng thời chặn lệch cảm biến, `[idle_timeout]` giữ bàn/XYZ khi pause.
+- **Triển khai & xác minh live (khi máy đã hoàn tất in, `print_stats=complete`, `_PRINT_STATE=idle`, mọi heater target `0`):**
+  - Chạy dry-run diff cho 9 file (8 file đổi, `input-shaper.cfg` trùng live; `calibration-probe.cfg` giữ nguyên CAN UUID thật trên máy; `printer.cfg` không chạm tới, SHA-256 trước/sau cùng `906a3863a08cc6dadd4ad15c3ccf8407cd8bbf3ead6b0e84eacb384a27511e31`).
+  - Thay file nguyên tử và gọi `POST /printer/restart`.
+  - Sau restart: `printer/info = ready`, `configfile.warnings = []`, `save_config_pending = False`, `print_stats.state = standby`, đã nạp `_CARTOGRAPHER_REQUIRE_QGL_TOOL_STATE`, `[idle_timeout]` có `gcode`, `TOOL_ALIGN_START` / `TOOL_BED_MESH_CALIBRATE` / `CLEAN_NOZZLE` đã có guard `print_busy`.
+- **Việc còn cần xác minh cơ khí thực tế:** Chạy thử `QUAD_GANTRY_LEVEL` trên bàn trống với shuttle rỗng và với `T1`–`T4` có người quan sát; xác minh lớp đầu cho `T1`/`T3`/`T4`.

@@ -8,7 +8,7 @@ Before motion, check homing, tool detection and the path. Remove the PF2 holder 
 
 Use the [Orca machine preset](../../Orca%20Config/Voron%20Stealthchanger.json) and enable object labels for adaptive mesh. Pass `TOOL`, `BED_TEMP` and temperatures only for used tools. Set `T0_PURGE_TEMP` and `T0_MATERIAL` for the filament actually loaded in T0, even when another tool prints. An enabled, empty T0 sensor selects a dry wipe.
 
-[`PRINT_START`](../../config/Printer-Setup/print-macros.cfg) checks both saved Cartographer models. It homes, picks up and cleans T0, lets the bed settle, runs QGL, wipes again and sets Z by touch. The first purge tool heats during adaptive mesh, then the macro primes each used tool and leaves the print's first tool mounted. If tool presence fails during printing, inspect the shuttle before resuming.
+[`PRINT_START`](../../config/Printer-Setup/print-macros.cfg) checks both saved Cartographer models. It homes, picks up and cleans T0, lets the bed settle, runs QGL, wipes again, sets Z by touch, and scans `BED_MESH_CALIBRATE METHOD=scan ADAPTIVE=1`. It then restores the bed and first purge tool temperature together, primes each used tool and leaves the print's first tool mounted. Manual `QUAD_GANTRY_LEVEL` works with an empty shuttle or any sensor-verified tool (`T0`–`T4`). If tool presence fails during printing, inspect the shuttle before resuming. After 30 minutes in `PAUSE`, `[idle_timeout]` turns off only tool hotends and keeps the bed heater and XYZ steppers energized for safe `RESUME`. Maintenance and calibration macros soft-reject during active prints or pauses to prevent `gcode:command_error` from uninitializing KTC.
 
 ## Tool calibration
 
