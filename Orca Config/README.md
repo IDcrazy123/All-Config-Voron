@@ -91,7 +91,7 @@ The synchronizer intentionally does not delete repository JSON files that disapp
 
 ## Sharing with a different printer
 
-Change `print_host`, printable area/height, nozzle/tool arrays, printer compatibility, inherited base presets, and the `Tn_TEMP` start-G-code clauses to match your machine. The Klipper macros enumerate registered tools, but Orca arrays still require one entry per configured extruder. Do not copy measured PA/flow/MVS values without testing your filament and hotend. See the [adaptation guide](../extras/docs/machine-adaptation.md). Multi-tool `EXCLUDE_OBJECT` remains unresolved on the audited Klipper build; only the multicolor PETG process explicitly disables both labels and exclusion, so check other process presets and newly sliced G-code.
+Change `print_host`, printable area/height, nozzle/tool arrays, printer compatibility, inherited base presets, and the `Tn_TEMP` start-G-code clauses to match your machine. The Klipper macros enumerate registered tools, but Orca arrays still require one entry per configured extruder. Do not copy measured PA/flow/MVS values without testing your filament and hotend. See the [adaptation guide](../extras/docs/machine-adaptation.md). Current `PRINT_START` requires `EXCLUDE_OBJECT_DEFINE` (`gcode_label_objects` enabled) for `BED_MESH_CALIBRATE METHOD=scan ADAPTIVE=1`; Klipper's `EXCLUDE_OBJECT` wrapper macro blocks unsafe multi-tool exclusion (soft-rejecting during active prints so KTC is not uninitialized), so re-enable object labels when using `0.20mm Multicolor PetG.json` with adaptive mesh.
 
 ## Restore to OrcaSlicer
 

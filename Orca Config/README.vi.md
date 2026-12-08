@@ -48,7 +48,7 @@ Sáu preset cũ chỉ còn trong repository đã bị loại trong đợt rà so
 ## Thay đổi vừa đồng bộ
 
 - `Voron Stealthchanger.json`: đổi Z-hop của cả năm tool sang `0,20 mm`, `Auto Lift`, `All Surfaces`; giữ `retract_restart_extra=0` và thời gian phát quạt sớm `0,5 s`.
-- `0.20mm Multicolor PetG.json`: tắt `exclude_object` và `gcode_label_objects` để tránh lỗi Klipper trộn trạng thái E giữa nhiều extruder.
+- `0.20mm Multicolor PetG.json`: bản đồng bộ tháng 09/2026 từng tắt `exclude_object` và `gcode_label_objects`; lưu ý `PRINT_START` hiện hành (Cartographer `BED_MESH_CALIBRATE METHOD=scan ADAPTIVE=1`) **yêu cầu bật nhãn object (`EXCLUDE_OBJECT_DEFINE`)**, còn việc chặn exclude đa tool đã được macro `EXCLUDE_OBJECT` trong Klipper xử lý an toàn (từ chối mềm lúc đang in để không làm reset KTC).
 - Bổ sung cooling override đang active cho PETG Bambu Basic Black/White, Kabber Blue và TPoimns Red.
 - Các giá trị retraction/tool-change và preset `PETG Bambu Basic White.json` từ baseline 2026-09-26 tiếp tục được giữ.
 - `Voron Stealthchanger.json`: tiếp tục giữ `retract_restart_extra` của cả năm tool ở 0 và phát quạt sớm 0,5 giây.

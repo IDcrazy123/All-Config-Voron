@@ -35,3 +35,26 @@
   - Thay file nguyên tử và gọi `POST /printer/restart`.
   - Sau restart: `printer/info = ready`, `configfile.warnings = []`, `save_config_pending = False`, `print_stats.state = standby`, đã nạp `_CARTOGRAPHER_REQUIRE_QGL_TOOL_STATE`, `[idle_timeout]` có `gcode`, `TOOL_ALIGN_START` / `TOOL_BED_MESH_CALIBRATE` / `CLEAN_NOZZLE` đã có guard `print_busy`.
 - **Việc còn cần xác minh cơ khí thực tế:** Chạy thử `QUAD_GANTRY_LEVEL` trên bàn trống với shuttle rỗng và với `T1`–`T4` có người quan sát; xác minh lớp đầu cho `T1`/`T3`/`T4`.
+
+## 4. Rà soát vòng 2 (góc nhìn người mới) & đồng bộ nốt tài liệu
+
+- **Sao lưu trước sửa vòng 2:**
+  - Cục bộ ngoài Git: `extras/backups/macro-audit-pass2-20261208-213751/`.
+  - Trên máy in: `~/printer_data/config_backups/macro-audit-pass2-20261208-213900/`.
+- **Các lỗi biên phát hiện & đã sửa ở vòng 2 (5 file CFG):**
+  - `config/toolchanger/toolchanger-config.cfg`:
+    - `TOOL_ALIGN_START`, `TOOL_ALIGN_TEST`, `TOOL_ALIGN_DONE` bổ sung chặn khi đang chạy sấy nhựa (`is_drying`) hoặc đo gia nhiệt (`tool_temp_bench`), đồng thời yêu cầu `toolchanger.status == "ready"` và có tool gắn khớp cảm biến (`tool_number >= 0` và `tool_number == detected_tool_number`) — tránh lỗi `printer[None]` trong `_TOOL_ALIGN_START` hoặc `SAVE_TOOL_PARAMETER` trên shuttle rỗng.
+    - `TOOL_BED_MESH_CALIBRATE` bổ sung kiểm tra sấy nhựa/bench, kiểm tra `"xyz" in homed_axes` và kiểm tra `cartographer scan_model default` trước khi gọi `BED_MESH_CALIBRATE` (giúp không bật `PRINT_STATE=calibrating` treo khi chưa home hoặc thiếu scan model).
+  - `config/Printer-Setup/filament-dryer.cfg`: `STOP_DRYER` kiểm tra `is_drying != 1` trước khi tắt nhiệt/quạt; khi không ở chế độ sấy sẽ báo trạng thái và thoát thay vì gửi `M140 S0` làm nguội nhầm bàn đang làm nóng thủ công.
+  - `config/Printer-Setup/fans-leds.cfg`: `BED_FAN_ON` và `BED_FAN_OFF` hủy bộ đếm `bed_fan_off_delay` (`DURATION=0`) để timer tắt quạt sau in 3 phút không tự tắt quạt vừa bật tay.
+  - `config/Printer-Setup/calibration-probe.cfg`: `CALIBRATE_MOVE_OVER_PROBE` yêu cầu thêm `toolchanger.status == "ready"` và `tool_number == detected_tool_number` trước khi di chuyển đầu phun lên công tắc `PF2`.
+  - `config/Printer-Setup/print-macros.cfg`: cập nhật comment ví dụ `_CLIENT_VARIABLE` (`variable_custom_park_y: 120.0` khớp `params_safe_y`) và bổ sung hướng dẫn dùng `CANCEL_PRINT` trong thông báo `_REQUIRE_MOTION_PREPARATION` nếu cờ `calibrating` bị kẹt.
+- **Đồng bộ nốt các tài liệu `.md` còn lệch lịch sử (5 file):**
+  - `extras/docs/machine-adaptation.md`: sửa `PAUSE X=180 Y=10` cũ thành `Y=120`, bổ sung mô tả `[idle_timeout]` an toàn khi pause và cơ chế từ chối mềm.
+  - `extras/docs/danh-sach-doi-chieu-va-huong-dan-update-mainsail.md`: viết lại từ bản cũ `2026-09-21` (SexBolt/`[tools_calibrate]`) sang quy trình thực tế `2026-12-08` (Cartographer V3 CAN + Axiscope + KTC-Easy).
+  - `extras/docs/sharing-cfg-files.md`: cập nhật trạng thái `2026-12-08` phản ánh bộ guard mềm khi đang in, QGL shuttle rỗng, `TOOL_ALIGN_*`/`TOOL_BED_MESH_CALIBRATE` và `STOP_DRYER`.
+  - `Orca Config/README.md` & `Orca Config/README.vi.md`: làm rõ `PRINT_START` cần `EXCLUDE_OBJECT_DEFINE` (`gcode_label_objects`) cho adaptive scan mesh, còn macro bọc `EXCLUDE_OBJECT` trên Klipper chặn an toàn thao tác loại trừ vật thể khi chạy đa đầu phun.
+- **Kiểm tra & triển khai vòng 2:**
+  - Offline: `check_public_privacy.py` đạt; harness Jinja2/configparser biên dịch sạch toàn bộ 89 macro trong 9 file và đạt toàn bộ kiểm thử hành vi vòng 2.
+  - Live (`192.168.1.43`, trạng thái nghỉ): giữ nguyên CAN UUID trong `calibration-probe.cfg` và không chạm `printer.cfg`, thay nguyên tử 5 file CFG, gọi `POST /printer/restart`.
+  - Sau restart: `printer/info = ready`, `configfile.warnings = []`, `save_config_pending = False`, xác nhận đã nạp toàn bộ 6 kiểm tra runtime mới (`STOP_DRYER`, `BED_FAN_ON/OFF`, `TOOL_ALIGN_START`, `TOOL_BED_MESH_CALIBRATE`, `CALIBRATE_MOVE_OVER_PROBE`).
