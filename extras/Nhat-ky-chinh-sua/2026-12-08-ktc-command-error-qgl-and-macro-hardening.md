@@ -73,4 +73,7 @@
     - Hạ `purge_pillar_z_start` xuống `0,40 mm` và tắt quạt (`0.0`) trong pha đùn đế để ép chân đế bám phẳng vào mặt PEI; giữ đỉnh trụ gọn chắc hơn (`z_max=7,5 mm`, `z_per_mm=0,27`, đạt `7,42 mm` ở `PURGE=40`).
     - Đổi pha tách khỏi đỉnh trụ sang rút nhựa nhanh `1,2 mm` ở `F1800`, làm nguội `1,5 s`, rồi **tách ngang chéo nhanh** (`+8 mm X`, `+1,5 mm Z` ở `F9000`) để cắt đứt sợi tơ mà không kéo nhấc trụ khỏi bàn.
     - Chuyển `_CLEAN_NOZZLE_KICK_BLOB` chạy **ngay sau khi làm cứng trụ** (không chờ 30 s hạ nhiệt về `170 °C` vì ống gió nhựa A4T nguội hoàn toàn), hạ `kick_z` từ `1,5 → 1,0 mm` và tăng `kick_f` từ `7200 → 9000 mm/min`, sau đó mới đỗ về khay `X315, Y1` làm nguội về `170 °C`/`150 °C` và lau silicone.
-  - Sau restart v2: `state = ready`, `configfile.warnings = []`. Chờ chạy thử video lần 2 để xác nhận thực nghiệm.
+  - Sau restart v2: `state = ready`, `configfile.warnings = []`.
+- **Kết quả thử nghiệm v2 & hoàn tác về quy trình cũ:**
+  - Chạy thử thực tế v2 (`G28` → `QUAD_GANTRY_LEVEL` → `PURGE_AND_CLEAN PURGE_TEMP=250` → `M104 S0`). Người vận hành đánh giá cách đùn trụ + gạt ống gió không làm sạch đầu phun tốt bằng cách cũ (`PURGE` tại `X315 Y5 Z5` + `BREAKOFF=1` gạt thẳng sang miếng silicone khi hạ nhiệt).
+  - Đã khôi phục nguyên bản `config/Printer-Setup/nozzle-clean.cfg` về đúng bản đã gia cố an toàn trước đó (SHA-256 `243d34dd618f2ecdfcc0ea9f77febb77bb6e3678726157330bcc94f507207a6d`, giữ đầy đủ cơ chế từ chối mềm khi đang in/pause), triển khai lên máy nghỉ và xác minh Klipper `ready`, không warning.
