@@ -56,5 +56,15 @@
   - `Orca Config/README.md` & `Orca Config/README.vi.md`: làm rõ `PRINT_START` cần `EXCLUDE_OBJECT_DEFINE` (`gcode_label_objects`) cho adaptive scan mesh, còn macro bọc `EXCLUDE_OBJECT` trên Klipper chặn an toàn thao tác loại trừ vật thể khi chạy đa đầu phun.
 - **Kiểm tra & triển khai vòng 2:**
   - Offline: `check_public_privacy.py` đạt; harness Jinja2/configparser biên dịch sạch toàn bộ 89 macro trong 9 file và đạt toàn bộ kiểm thử hành vi vòng 2.
-  - Live (`192.168.1.43`, trạng thái nghỉ): giữ nguyên CAN UUID trong `calibration-probe.cfg` và không chạm `printer.cfg`, thay nguyên tử 5 file CFG, gọi `POST /printer/restart`.
+  - Live (máy production, trạng thái nghỉ): giữ nguyên CAN UUID trong `calibration-probe.cfg` và không chạm `printer.cfg`, thay nguyên tử 5 file CFG, gọi `POST /printer/restart`.
   - Sau restart: `printer/info = ready`, `configfile.warnings = []`, `save_config_pending = False`, xác nhận đã nạp toàn bộ 6 kiểm tra runtime mới (`STOP_DRYER`, `BED_FAN_ON/OFF`, `TOOL_ALIGN_START`, `TOOL_BED_MESH_CALIBRATE`, `CALIBRATE_MOVE_OVER_PROBE`).
+
+## 5. Áp dụng đùn trụ đứng + gạt bằng ống gió trái A4T cho `CLEAN_NOZZLE`
+
+- **Bối cảnh & cơ sở đo đạc:** Tham khảo video đùn trụ đứng + gạt khỏi mép trước tấm PEI. Trên đầu in A4T của `T0`, ảnh đo CAD xác nhận khoảng cách 2 đầu ống gió là `32,660 mm` (`32,66 / 2 = 16,33 mm` mỗi bên tính từ tâm mũi bép), vùng phía trước `X315, Y5` và dịch phải thoáng hoàn toàn (tránh đi sát kịch hành trình `Xmax=348` và `Ymin=-10`).
+- **Sao lưu trước sửa:** `extras/backups/nozzle-clean-pillar-kick-20261208-215733/` (`nozzle-clean.cfg` SHA-256 `243d34dd618f2ecdfcc0ea9f77febb77bb6e3678726157330bcc94f507207a6d`).
+- **Thay đổi trong `config/Printer-Setup/nozzle-clean.cfg`:**
+  - `_CLEAN_NOZZLE_PURGE` (khi `PILLAR=1`, mặc định theo `kick_enabled: 1`): hạ xuống `Z=0,8 mm`, đùn mồi đế (`min(35%, 14 mm)`), rồi nâng Z tuyến tính theo 10 bước lên tới `Z=8,6 mm` (giới hạn `6,0..9,0 mm`, tự tính `F_z` theo tỷ lệ `dz/de` giữ đúng tốc độ đùn `200 mm/min`), tăng quạt làm mát `0,5 → 1,0`, retract `0,8 mm`, giữ nguội `2,5 s` ở quạt `100%` rồi giật nhanh lên `Z=15 mm` tách khỏi đỉnh trụ.
+  - Bổ sung `_CLEAN_NOZZLE_KICK_BLOB`: sau khi làm nguội mũi bép về `≤ 170 °C` (quạt `100%` làm cứng trụ), dịch ở `Z≥15` tới `X=331,3` (`315,0 + 16,3`, cách `Xmax=348` tới `16,7 mm`), `Y=25,0` (phía sau trụ), hạ `Z=1,5 mm`, quét thẳng về `Y=-4,0` (`F7200`, cách `Ymin=-10` tới `6,0 mm`) để chân ống gió trái A4T húc trụ nhựa rơi thẳng xuống khay xả phía trước mà mũi bép không chạm nhựa; sau đó nhấc `Z≥15` rồi vào `_CLEAN_NOZZLE_WIPE_PATH` (`BREAKOFF=0`) lau silicone như bình thường.
+  - Hỗ trợ `KICK=0` để quay về hành lang `BREAKOFF=1` cũ bất cứ lúc nào; giữ nguyên từ chối mềm (`RESPOND TYPE=error`) khi đang in/pause và kiểm tra biên `X/Y/Z` an toàn.
+- **Việc cần quan sát thực tế lần chạy đầu:** Chạy thử `PURGE_AND_CLEAN PURGE_TEMP=<nhiệt vật liệu>` có người quan sát trực tiếp chiều cao chân ống gió A4T so với mặt PEI/trụ nhựa tại `kick_z=1.5` (có thể tinh chỉnh `variable_kick_z` trong `0.8..4.0` hoặc `variable_kick_x_offset` nếu cần).
