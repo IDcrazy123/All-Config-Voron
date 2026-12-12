@@ -17,18 +17,23 @@ Process profiles:
 - `0.20mm Multicolor PetG.json`
 - `0.20mm PETG.json`
 
-Current inventory verified on October 16: 20 JSON presets (one machine, four
-processes, fifteen filaments). The September 30 count above is historical.
+Inventory verified on 2026-12-12: 25 JSON presets (one machine, four
+processes, twenty filaments).
 
 Filament profiles:
 
 - `ABS Tpoimns Black.json`
+- `ABS Tpoimns Cyan.json`
 - `ABS Tpoimns Pink.json`
+- `ABS Tpoimns Purple.json`
 - `ABS-Pro Tinmory Black.json`
 - `PETG Bambu Basic Black.json`
 - `PETG Bambu Basic White.json`
 - `PETG Kabber Blue.json`
+- `PETG Luminous.json`
 - `PETG Noname Antums.json`
+- `PETG Starber Cyan.json`
+- `PETG Starber Purple.json`
 - `PETG Tinmory Black.json`
 - `PETG Tinmory.json`
 - `PETG TPoimns Black.json`
@@ -43,13 +48,20 @@ Six repository-only legacy presets were removed during the 2026-09-20 audit afte
 ## Latest synchronized changes
 
 - The machine start G-code always sends `T0_PURGE_TEMP` and `T0_MATERIAL` from
-  filament preset index0 for pre-print nozzle cleaning, including jobs using only
+  the T0 filament preset for pre-print nozzle cleaning, including jobs using only
   another tool. Keep that preset matched to the physical T0 spool. Used-tool
   `Tn_TEMP` arguments remain conditional, so cleaning metadata does not add T0 to
-  prime lines. Reload the updated machine preset and reslice older jobs.
+  prime lines. An older job using another tool can start with a dry wipe when
+  it supplies no T0 purge temperature. Reslice with the current preset to use
+  a material-specific T0 purge.
 
+- The 2026-12-12 filament sync imported five new presets and updated ABS
+  Tpoimns Black's retraction/wipe plus the hot-plate overrides in Bambu Basic
+  Black/White, Kabber Blue and TPoimns Red PETG.
 - `Voron Stealthchanger.json`: changed all five tools to `0.20 mm`, `Auto Lift`, `All Surfaces` Z-hop while preserving zero restart-extra and the 0.5 s fan lead time.
-- `0.20mm Multicolor PetG.json`: disabled `exclude_object` and `gcode_label_objects` to avoid Klipper's shared-E-state multi-extruder exclusion defect.
+- The four repository process presets enable object labels for adaptive mesh.
+  Unlabeled G-code scans the full configured area. The Klipper guard handles
+  attempted multi-tool exclusion.
 - Synchronized active cooling overrides for Bambu Basic Black/White, Kabber Blue, and TPoimns Red PETG.
 - Retained the retraction/tool-change values and `PETG Bambu Basic White.json` preset from the 2026-09-26 baseline.
 - `Voron Stealthchanger.json`: continues to keep all five `retract_restart_extra` values at 0 with a 0.5 s fan lead time.

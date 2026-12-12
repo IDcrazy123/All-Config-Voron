@@ -9,7 +9,7 @@ Tài liệu này mô tả thực trạng máy hiện hành (cập nhật 2026-12
 | Config production | `config/` trong repository | Được `config/scripts/install.sh` triển khai khi máy idle |
 | KTC readonly | `~/klipper-toolchanger-easy/` | Symlink trong `toolchanger/readonly-configs/`; không sửa từ repository |
 | Cartographer V3 CAN | Plugin `cartographer3d-plugin` v1.11.0 | Quản lý Z home, QGL (chấp nhận shuttle rỗng hoặc tool `T0`–`T4` khớp cảm biến), scan mesh `21×21`, touch |
-| Axiscope | `~/axiscope` + `[axiscope]` trên PF2 | Đo XY bằng camera và Z tương đối sơ bộ khi lắp giá PF2 (tháo giá trước G28/QGL/mesh/in) |
+| Axiscope | `~/axiscope` + `[axiscope]` trên PF2 | Đo XY bằng camera và Z tương đối sơ bộ qua `CALIBRATE_ALL_Z_OFFSETS`. Giữ giá và dây PF2 chắc chắn ngoài hành trình. |
 | Generated data | `Generated-Data/`, `ShakeTune_results/` | Giữ cục bộ, không bị rsync xóa |
 | Hiệu chuẩn & `SAVE_CONFIG` | `printer.cfg` live trên Pi | PID, offset T1–T4, `cartographer scan_model/touch_model default`, `axis_twist_compensation`, `z_backlash`, `bed_mesh` — phải đối chiếu live trước khi deploy |
 
@@ -38,6 +38,6 @@ Script `install.sh` thực hiện:
 2. Kiểm tra `printer/info = ready`, `configfile.warnings = []`, `save_config_pending = false`, không có duplicate section.
 3. Chạy `CALIBRATION_STATUS` và `CHECK_OFFSETS`; xác nhận `printer.cfg` `SAVE_CONFIG` live còn nguyên.
 4. Kiểm tra heater/fan ở trạng thái an toàn (`target = 0`).
-5. Khi bàn trống và đã tháo giá PF2: home có giám sát, thử `INITIALIZE_TOOLCHANGER`, kiểm tra nhận diện tool và QGL trước khi in.
+5. Khi bàn và đường đi trống: home có giám sát, thử `INITIALIZE_TOOLCHANGER`, kiểm tra nhận diện tool và QGL trước khi in.
 
 *(Ghi chú lịch sử: thử nghiệm SexBolt / `[tools_calibrate]` ngày 2026-09-21 đã dừng và được lưu trong [chỉ mục lịch sử](../history/2026-12-01/README.vi.md).)*

@@ -10,7 +10,7 @@ Cartographer gắn cố định trên shuttle. Cấu hình dùng plugin [Cartogr
 
 ## Scan, QGL và touch
 
-1. Gắn chắc T0, tháo giá PF2, dọn trống đường đi và xác nhận bàn có PEI. Home XY bằng `G28 X Y`.
+1. Gắn chắc T0, dọn trống đường đi (kể cả khoảng hở của giá và dây PF2) và xác nhận bàn có PEI. Home XY bằng `G28 X Y`.
 2. Chạy `CARTOGRAPHER_SCAN_CALIBRATE MODEL=default`. Ở tâm bàn X174 Y168, dùng `TESTZ` hạ T0 đến khi cữ 0,10 mm vừa sít. Rút cữ, rời tay, rồi `ACCEPT`. Xác minh model và lưu bằng `SAVE_CONFIG`. [Quy trình scan của hãng](https://docs.cartographer3d.com/cartographer-probe/installation-and-setup/software-configuration/scan-calibration/)
 3. Chạy `G28`, đo lặp `PROBE_ACCURACY SAMPLES=10` ở cùng XY và ghi khoảng max–min. Vì Cartographer gắn cố định trên shuttle, `QUAD_GANTRY_LEVEL` chấp nhận cả **shuttle rỗng (`active == detected == -1`)** lẫn bất kỳ tool đã đăng ký (`T0`–`T4`) có cảm biến khớp, rồi có thể thử `BED_MESH_CALIBRATE METHOD=scan`. QGL vẫn từ chối khi `toolchanger` chưa `ready` hoặc cảm biến nhận diện tool không khớp. Bốn điểm coil hiện tại là `(20,45)`, `(20,315)`, `(330,315)`, `(330,45)`.
 4. Hiệu chuẩn touch với đầu phun sạch, tối đa 150 °C. `PRINT_START` yêu cầu model scan và touch tên `default`. Xem [chu trình in](huong-dan-he-thong-stealthchanger.md#in) và xác minh lớp đầu sau hiệu chuẩn. [Touch calibration](https://docs.cartographer3d.com/cartographer-probe/installation-and-setup/software-configuration/touch-calibration/)

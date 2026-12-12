@@ -33,6 +33,12 @@
 		"PETG Kabber Blue"
 	],
 	"from": "User",
+	"hot_plate_temp": [
+		"80"
+	],
+	"hot_plate_temp_initial_layer": [
+		"80"
+	],
 	"idle_temperature": [
 		"150"
 	],

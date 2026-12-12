@@ -49,6 +49,7 @@ KTC-Easy `toolchanger.py::_handle_command_error` có thể đưa toolchanger v�
 - `ADAPTIVE_MESH` dựa trên danh sách `printer.exclude_object.objects` khi macro bắt đầu. Có object thì `BED_MESH_CALIBRATE METHOD=scan ADAPTIVE=1`. Thiếu object, kể cả bài PA/flow của Orca, thì báo echo và chạy `BED_MESH_CALIBRATE METHOD=scan` trên toàn vùng mesh. `FULL_BED` là đầu vào heat soak, độc lập với cờ adaptive.
 - Sau scan, khôi phục nhiệt bàn và tool prime đầu tiên. `PRIME_LINES` dùng toolchange retract 5,0 mm khớp preset và final retract 0,6 mm. Prime tool in đầu tiên sau cùng để giữ nó trên shuttle. So G-code thực, tham số trong design của Orca và template `PRINT_START`.
 - QGL chạy được với shuttle rỗng khi `active == detected == -1`, hoặc với một tool đăng ký khớp cảm biến khi KTC `ready`. Helper chặn mismatch, khớp pha và homes Z sau QGL.
+- Sau khi trả tool ở cuối bản in hoặc trước khi sấy, helper phải đọc lại vị trí và cảm biến. Đường park phải lấy lại khoảng hở Z trước khi cắt ngang chi tiết nếu dock thấp hơn Z an toàn. Lấy tọa độ căn dock theo trục máy khi mesh và offset đã xóa, rồi xác nhận tool khớp cảm biến trước khi lưu.
 - Cleaner hiện dùng chuỗi breakoff plate trong `nozzle-clean.cfg` đã khôi phục sau thử nghiệm A4T. Lấy tọa độ và sequence từ live/CFG hiện hành. Nếu đổi purge hoặc vị trí pad, đọc sổ tay phần cứng.
 - `EXCLUDE_OBJECT` chặn loại object trên job đa tool/không rõ khi dùng runtime hiện tại. Kiểm tra nhánh query, `RESET=1` và native extrusion-state behavior trước khi thay guard.
 

@@ -1,0 +1,101 @@
+{
+	"compatible_printers": [
+		"Voron 2.4 350 0.4 nozzle"
+	],
+	"enable_pressure_advance": [
+		"1",
+		"1",
+		"1",
+		"1",
+		"1",
+		"1"
+	],
+	"fan_cooling_layer_time": [
+		"20"
+	],
+	"fan_max_speed": [
+		"20",
+		"50",
+		"50",
+		"50",
+		"50",
+		"50"
+	],
+	"fan_min_speed": [
+		"0",
+		"10",
+		"10",
+		"10",
+		"10",
+		"10"
+	],
+	"filament_extruder_variant": [
+		"Direct Drive Standard",
+		"Direct Drive High Flow",
+		"Direct Drive Extra High Flow",
+		"Bowden Standard",
+		"Bowden High Flow",
+		"Bowden Extra High Flow"
+	],
+	"filament_flow_ratio": [
+		"0.97",
+		"0.97",
+		"0.97",
+		"0.97",
+		"0.97",
+		"0.97"
+	],
+	"filament_max_volumetric_speed": [
+		"20",
+		"20",
+		"20",
+		"20",
+		"20",
+		"20"
+	],
+	"filament_retract_when_changing_layer": [
+		"1",
+		"1",
+		"1",
+		"1",
+		"1",
+		"1"
+	],
+	"filament_settings_id": [
+		"ABS Tpoimns Purple"
+	],
+	"filament_shrink": [
+		"99.685%"
+	],
+	"filament_wipe": [
+		"1",
+		"1",
+		"1",
+		"1",
+		"1",
+		"1"
+	],
+	"from": "User",
+	"idle_temperature": [
+		"150"
+	],
+	"inherits": "Generic ABS @System",
+	"name": "ABS Tpoimns Purple",
+	"nozzle_temperature": [
+		"250",
+		"250",
+		"250",
+		"250",
+		"250",
+		"250"
+	],
+	"pressure_advance": [
+		"0.03",
+		"0.03",
+		"0.03",
+		"0.03",
+		"0.03",
+		"0.03"
+	],
+	"version": "2.4.0.2"
+}

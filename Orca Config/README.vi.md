@@ -1,10 +1,11 @@
 # Profile Production OrcaSlicer
 
 Start G-code của máy luôn gửi riêng `T0_PURGE_TEMP` và `T0_MATERIAL` từ preset
-filament số0 để vệ sinh trước mỗi bản in, kể cả khi T0 không in. Preset này phải
+filament của T0 để vệ sinh trước mỗi bản in, kể cả khi T0 không in. Preset này phải
 khớp cuộn đang nạp ở T0. Các `Tn_TEMP` vẫn chỉ truyền khi tool dùng để in, nên
-metadata vệ sinh không làm T0 bị prime thêm. Nạp lại preset máy và slice lại
-G-code cũ để nhận các tham số mới.
+metadata vệ sinh không làm T0 bị prime thêm. Bản in cũ dùng tool khác và thiếu
+nhiệt purge T0 sẽ dùng nhánh lau khô. Slice lại bằng preset hiện tại để purge
+theo đúng nhựa đang nạp ở T0.
 
 [English](README.md) | [Tiếng Việt](README.vi.md) | [Tổng quan dự án](../README.vi.md)
 
@@ -23,17 +24,22 @@ Process:
 - `0.20mm Multicolor PetG.json`
 - `0.20mm PETG.json`
 
-Danh sách gồm 20 preset JSON: một máy, bốn process, mười lăm filament. Backup đồng bộ nằm ngoài Git trong AppData.
+Danh sách đối chiếu ngày 2026-12-12 gồm 25 preset JSON, với một máy, bốn process và hai mươi filament. Bản sao khi đồng bộ được giữ ngoài Git.
 
 Filament:
 
 - `ABS Tpoimns Black.json`
+- `ABS Tpoimns Cyan.json`
 - `ABS Tpoimns Pink.json`
+- `ABS Tpoimns Purple.json`
 - `ABS-Pro Tinmory Black.json`
 - `PETG Bambu Basic Black.json`
 - `PETG Bambu Basic White.json`
 - `PETG Kabber Blue.json`
+- `PETG Luminous.json`
 - `PETG Noname Antums.json`
+- `PETG Starber Cyan.json`
+- `PETG Starber Purple.json`
 - `PETG Tinmory Black.json`
 - `PETG Tinmory.json`
 - `PETG TPoimns Black.json`
@@ -48,7 +54,8 @@ Sáu preset cũ chỉ còn trong repository đã bị loại trong đợt rà so
 ## Thay đổi vừa đồng bộ
 
 - `Voron Stealthchanger.json`: đổi Z-hop của cả năm tool sang `0,20 mm`, `Auto Lift`, `All Surfaces`; giữ `retract_restart_extra=0` và thời gian phát quạt sớm `0,5 s`.
-- `0.20mm Multicolor PetG.json`: bản đồng bộ tháng 09/2026 từng tắt `exclude_object` và `gcode_label_objects`; lưu ý `PRINT_START` hiện hành (Cartographer `BED_MESH_CALIBRATE METHOD=scan ADAPTIVE=1`) **yêu cầu bật nhãn object (`EXCLUDE_OBJECT_DEFINE`)**, còn việc chặn exclude đa tool đã được macro `EXCLUDE_OBJECT` trong Klipper xử lý an toàn (từ chối mềm lúc đang in để không làm reset KTC).
+- Bốn preset process bật nhãn object để quét adaptive. G-code thiếu nhãn chuyển sang quét toàn vùng mesh. Macro `EXCLUDE_OBJECT` từ chối thao tác exclude đa tool.
+- Đợt đồng bộ 2026-12-12 thêm năm preset nhựa, cập nhật retract/wipe của ABS Tpoimns Black và các giá trị hot plate trong Bambu Basic Black/White, Kabber Blue và TPoimns Red PETG.
 - Bổ sung cooling override đang active cho PETG Bambu Basic Black/White, Kabber Blue và TPoimns Red.
 - Các giá trị retraction/tool-change và preset `PETG Bambu Basic White.json` từ baseline 2026-09-26 tiếp tục được giữ.
 - `Voron Stealthchanger.json`: tiếp tục giữ `retract_restart_extra` của cả năm tool ở 0 và phát quạt sớm 0,5 giây.

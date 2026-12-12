@@ -4,7 +4,7 @@ Nguồn quy trình duy nhất của workspace. Đọc file này trước khi ph�
 
 ## Hệ thống đang vận hành
 
-**Chuẩn vận hành là cấu hình đang nạp trên máy**, theo xác nhận của người vận hành ngày 2026-12-12. Mốc so sánh Git là `cdeea40` trên `origin/main`. Bảng dưới dựa trên trạng thái và cấu hình Moonraker chỉ đọc cùng ngày, cùng những file đã so. Kiểm tra lại mục liên quan khi bắt đầu tác vụ mới.
+**Chuẩn vận hành là cấu hình đang nạp trên máy**, theo xác nhận của người vận hành ngày 2026-12-12. Bảng dưới dựa trên trạng thái và cấu hình Moonraker chỉ đọc. Sau lần nạp gói macro lúc 16:12 cùng ngày, dùng [nhật ký đối chiếu bản in](extras/Nhat-ky-chinh-sua/2026-12-12-live-print-and-dock-safety-audit.md) để phân biệt những nhánh đã thấy chạy thực tế và thay đổi mới trong Git. Kiểm tra lại mục liên quan khi bắt đầu tác vụ mới.
 
 | Phân hệ | Baseline và vị trí tra cứu |
 | --- | --- |
@@ -33,7 +33,7 @@ Dùng schema, sơ đồ đúng revision và phép đo để trả lời câu h�
 
 1. **Máy bận hoặc chưa rõ trạng thái:** Chỉ đọc qua Moonraker khi điều tra. Ghi live, deploy, restart, hành động nhiệt/chuyển động thử và lưu calibration thuộc phiên có người vận hành xác nhận. Ngay trước bước ghi, kiểm tra `print_stats`, `pause_resume`, `idle_timeout`, `toolchanger`, `_PRINT_STATE`, dryer, benchmark và recovery. `ready` từ Klipper có thể đồng thời với máy đang in.
 2. **Điện và nhiệt:** Giữ trần bàn 120 °C và `verify_heater`. Kiểm tra đúng revision bo, đường điện và phản hồi cảm biến trước khi đổi pin, cực tính, giới hạn, dòng driver hay tham số heater. Phần điện lưới/SSR cần người có chuyên môn tại máy, đã cô lập và xác minh mất điện trước khi thao tác.
-3. **Cơ khí:** Xác nhận homing, tool thực tế và hệ tọa độ đang dùng trước khi di chuyển. Kiểm tra cả đường vào/ra dock, đầu dò, nozzle, kẹp bàn và đồ gá, ở mọi chặng kể cả sau offset/transform. Tháo giá PF2 trước home, QGL, mesh hay in. Các mốc Y an toàn 120 và Z transit 15 thuộc quy trình tương ứng trong CFG.
+3. **Cơ khí:** Xác nhận homing, tool thực tế và hệ tọa độ đang dùng trước khi di chuyển. Kiểm tra cả đường vào/ra dock, đầu dò, nozzle, kẹp bàn và đồ gá, ở mọi chặng kể cả sau offset/transform. Giữ giá và dây PF2 chắc chắn, ngoài đường đi. Các mốc Y an toàn 120 và Z transit 15 thuộc quy trình tương ứng trong CFG.
 4. **KTC và `gcode:command_error`:** Handler KTC có thể reset trạng thái, tool active và transform khi Klipper phát `gcode:command_error`. Nút bảo trì/hiệu chuẩn bị gọi nhầm lúc in hoặc pause phải kết thúc bằng `RESPOND TYPE=error`, trước mọi lệnh đổi tool, chuyển động, nhiệt hoặc thay trạng thái. Giữ đường gọi nội bộ của `PRINT_START` và phân biệt với lệnh UI. Đọc sổ tay macro trước khi đổi guard.
 5. **Crash và pause:** Khi `_TOOL_RECOVERY.required=1`, PAUSE/END/CANCEL giữ nhánh không park/dock XYZ. Người vận hành kiểm tra tool và seating trước `RESUME`. `CANCEL_PRINT` phải kết thúc job và tắt nhiệt an toàn. Idle timeout khi pause chỉ tắt hotend, giữ bàn và motor XYZ.
 6. **Mức bằng chứng:** Test hợp đồng offline chỉ xác nhận logic, cấu hình và hợp đồng phần mềm trong phạm vi mô phỏng. Chuyển động thật, lực giữ dock, tiếp xúc nozzle, phản hồi CAN và tải nhiệt cần nghiệm thu tại máy.

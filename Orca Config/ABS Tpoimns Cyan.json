@@ -1,0 +1,74 @@
+{
+	"enable_pressure_advance": [
+		"1",
+		"1",
+		"1",
+		"1",
+		"1",
+		"1"
+	],
+	"fan_cooling_layer_time": [
+		"20"
+	],
+	"fan_max_speed": [
+		"50",
+		"50",
+		"50",
+		"50",
+		"50",
+		"50"
+	],
+	"filament_extruder_variant": [
+		"Direct Drive Standard",
+		"Direct Drive High Flow",
+		"Direct Drive Extra High Flow",
+		"Bowden Standard",
+		"Bowden High Flow",
+		"Bowden Extra High Flow"
+	],
+	"filament_flow_ratio": [
+		"0.96",
+		"0.96",
+		"0.96",
+		"0.96",
+		"0.96",
+		"0.96"
+	],
+	"filament_max_volumetric_speed": [
+		"20",
+		"20",
+		"20",
+		"20",
+		"20",
+		"20"
+	],
+	"filament_settings_id": [
+		"ABS Tpoimns Cyan"
+	],
+	"filament_shrink": [
+		"99.685%"
+	],
+	"from": "User",
+	"idle_temperature": [
+		"150"
+	],
+	"inherits": "Generic ABS @System",
+	"name": "ABS Tpoimns Cyan",
+	"nozzle_temperature": [
+		"250",
+		"250",
+		"250",
+		"250",
+		"250",
+		"250"
+	],
+	"pressure_advance": [
+		"0.022",
+		"0.022",
+		"0.022",
+		"0.022",
+		"0.022",
+		"0.022"
+	],
+	"version": "2.4.0.2"
+}

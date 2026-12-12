@@ -73,7 +73,7 @@ Chọn file theo phạm vi, đọc staged diff, kiểm tra status và dùng comm
 | --- | --- | --- |
 | 0. Tĩnh | Config/runtime đúng revision, `ready`, log và warning rõ, calibration/model/offset hiện diện theo mục đích. | Phát hiện drift chưa duyệt, thiếu model, sai version/link, thiếu công tắc bảo vệ. |
 | 1. Tín hiệu | Kiểm tra nút/cảm biến ở hai trạng thái với thao tác có giám sát. Xác minh tool detect, filament, NTC nguội và hướng quạt theo thiết kế. | Logic đảo, tín hiệu không lặp, MCU hoặc dây chập chờn, nhiệt độ sai khi nguội. |
-| 2. Chuyển động | Tháo PF2, xác nhận vùng chạy trống, home theo quy trình; kiểm tra chậm từng chặng, seating đúng tool và độ lặp. QGL đạt tolerance trên bố trí đã chọn. | Sai hướng, dừng bất thường, mất home/tool, hụt khoảng hở, QGL lệch lặp cùng góc. |
+| 2. Chuyển động | Xác nhận vùng chạy trống, gồm khoảng hở của gá và dây PF2, rồi home theo quy trình. Kiểm tra chậm từng chặng, seating đúng tool và độ lặp. QGL đạt tolerance trên bố trí đã chọn. | Sai hướng, dừng bất thường, mất home/tool, hụt khoảng hở, QGL lệch lặp cùng góc. |
 | 3. Nhiệt và extrusion | Tăng nhiệt theo quy trình, xác minh track target, quạt và heater đáp ứng đúng. Purge/prime tại trạm đã rà khi đạt `min_extrude_temp`. Mốc 150 °C của touch/standby chỉ dùng đúng mục đích. | Temp tăng sau tắt, verify lỗi, quạt hỏng, thermal runaway, purge vướng cơ khí. |
 | 4. Lớp đầu hoặc in thử | Dùng G-code và vật liệu phù hợp. Xác minh mesh đúng nhánh (adaptive/toàn vùng), prime liên tục, giữ đúng tool, lớp đầu đều và END/CANCEL an toàn. Oxplow hoặc test lớp đầu dùng để chốt offset Z từng tool. | Mất tool, va chạm, thiếu nhựa, layer bất thường, heat hoặc chuyển động ngoài dự kiến. |
 

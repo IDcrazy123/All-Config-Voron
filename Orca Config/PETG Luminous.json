@@ -1,0 +1,33 @@
+{
+	"compatible_printers": [
+		"Voron 2.4 350 0.4 nozzle"
+	],
+	"enable_pressure_advance": [
+		"1"
+	],
+	"filament_extruder_variant": [
+		"Direct Drive Standard"
+	],
+	"filament_flow_ratio": [
+		"0.95"
+	],
+	"filament_max_volumetric_speed": [
+		"20"
+	],
+	"filament_settings_id": [
+		"PETG Luminous"
+	],
+	"from": "User",
+	"inherits": "Generic PETG @System",
+	"name": "PETG Luminous",
+	"nozzle_temperature": [
+		"225"
+	],
+	"nozzle_temperature_initial_layer": [
+		"230"
+	],
+	"pressure_advance": [
+		"0.062"
+	],
+	"version": "2.4.0.3"
+}

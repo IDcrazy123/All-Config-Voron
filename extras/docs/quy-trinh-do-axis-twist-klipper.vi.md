@@ -16,7 +16,7 @@ Nguồn Klipper: [hướng dẫn Axis Twist](https://www.klipper3d.org/Axis_Twis
 ## Chuẩn bị
 
 1. Đọc `AGENTS.md`, trạng thái live `print_stats`, `pause_resume`, `toolchanger`, `toolhead.homed_axes`, `quad_gantry_level`, `configfile` và heater target. Dừng nếu máy đang in, pause, sấy, đổi tool, Klipper không `ready`, hoặc một nguồn trạng thái không rõ. So section live với Git; sao lưu file live trước sửa. Kiểm tra log lỗi gần nhất.
-2. Người vận hành xác nhận bàn và đường đi trống, giá PF2 đã tháo, T0 nằm đúng dock hoặc gắn chắc trên shuttle, đầu phun và bàn sạch. Chuẩn bị **một** mẩu giấy thường dùng xuyên suốt. Giữ bàn và T0 ở nhiệt phòng, heater target 0. Người vận hành ở cạnh máy, sẵn sàng dừng chuyển động.
+2. Người vận hành xác nhận bàn và đường đi trống, giá và dây PF2 nằm ngoài hành trình, T0 nằm đúng dock hoặc gắn chắc trên shuttle, đầu phun và bàn sạch. Chuẩn bị **một** mẩu giấy thường dùng xuyên suốt. Giữ bàn và T0 ở nhiệt phòng, heater target 0. Người vận hành ở cạnh máy, sẵn sàng dừng chuyển động.
 3. Nạp section tọa độ khi máy idle; `RESTART` sẽ xóa trạng thái home/QGL. Sau restart phải xác nhận Klipper `ready`, không warning, tọa độ đã nạp, rồi `G28`. Với T0 ở dock, gắp `T0` sau khi home; xác nhận active và detected đều 0. Nếu T0 đang gắn sau restart, xác nhận bằng mắt rồi `G28` để KTC khởi tạo lại.
 4. Đo nền tại tâm: đưa đầu phun đến `X174 Y133 Z10` để coil ở `X174 Y168`, chạy `PROBE_ACCURACY SAMPLES=10`. Ghi từng giá trị, range, standard deviation, thời gian, nhiệt bàn/coil và heater target. Lặp tại cùng chỗ nếu có trôi. Klipper nêu ví dụ sai lệch vị trí probe trên 0,025 mm có thể làm probe không phù hợp cho bed leveling thông thường; không dùng ngưỡng này như một phép chẩn đoán trục cơ khí tự động.
 

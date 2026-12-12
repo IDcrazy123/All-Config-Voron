@@ -53,12 +53,12 @@ Lập bảng từng chặng với tool đang gắn, XYZ sau quy đổi theo `gco
 | Dock | Gốc T0–T4 lần lượt `(30.70,0,333)`, `(102,0,330)`, `(175,0,331)`, `(247,0.5,331)`, `(319.5,0.5,332)` trong CFG. Áp `params_pickup_path` / `params_dropoff_path` của từng tool, mốc `params_safe_y: 120`, `params_close_y: 30` và `params_path_speed: 900` mm/min. Kiểm tra nút căng dây, đoạn verify và khoảng hở với dock lân cận. |
 | Cartographer | Coil ở `Y +35` so với nozzle. QGL dùng điểm nozzle `(20,10)`, `(20,280)`, `(330,280)`, `(330,10)`. Mesh cấu hình `(20,45)–(320,325)`, 21×21, 200 mm/s, mốc `(174,168)`. Phân biệt tọa độ nozzle khi đặt QGL với tọa độ vùng probe của mesh. Xác nhận coil nằm trong vùng quét hợp lệ và nozzle không vướng gá. |
 | Lau T0 | Tọa độ bucket X315 Y1 Z6, plate X315 Y5 Z5, pad X278..311 và Y −8..−2. Dùng đường breakoff hiện hành trong `nozzle-clean.cfg`, Z transit 15 và `CLEAN_Z` 0,2–1,0. Thay béc, lớp đệm hoặc tooling cần đo lại cao độ và đường rời trạm. |
-| PF2 | X81 Y−7, contact Z3 tham chiếu, probe start Z4, transit Z15. Giữ `[axiscope]` và `_CALIBRATION_SWITCH` đồng bộ. Xác minh tín hiệu nhả/bấm và tháo giá trước home, QGL, mesh hoặc in. |
+| PF2 | X81 Y−7, contact Z3 tham chiếu, probe start Z4, transit Z15. Giữ `[axiscope]` và `_CALIBRATION_SWITCH` đồng bộ. Cố định giá và dây ngoài đường đi. Dùng `QUERY_ENDSTOPS` khi lắp mới hoặc chẩn đoán công tắc. |
 | Prime | Theo `prime-lines.cfg`, kiểm tra tất cả slot, độ dài, số lượt, Y0 và hành trình trước bàn. Kiểm tra chướng ngại và offset ở tool đầu/ngoài cùng. |
 
 ## Chọn phép hiệu chuẩn theo thay đổi
 
 - Kiểm tra gantry, đai, rail, gối đỡ và seating trước khi sửa offset. Cartographer cần model scan và touch đang nạp, nozzle sạch, trạng thái nhiệt lặp lại và tool state nhất quán. Ghi số vòng QGL, sai lệch và điều kiện nhiệt. Đạt tolerance 0,0075 mm là bằng chứng hội tụ, còn lớp đầu vẫn cần kiểm tra.
-- Dùng Axiscope cho XY. Dùng PF2 ở điều kiện nhiệt nhất quán để tìm Z tương đối, giữ T0 làm mốc. Khi đo lệch lớn hoặc thiếu lặp lại, kiểm tra seating và đo lại trước khi lưu. Dùng Oxplow hoặc lớp đầu có giám sát để chốt từng tool.
+- Dùng Axiscope cho XY. Dùng `CALIBRATE_ALL_Z_OFFSETS` để đo PF2 cho toàn bộ tool, hoặc `CALIBRATE_Z_OFFSETS TOOLS=T4,T2` để đo một nhóm. T0 tự được đo trước làm mốc. Khi đo lệch lớn hoặc thiếu lặp lại, kiểm tra seating và đo lại. Dùng Oxplow hoặc lớp đầu có giám sát để chốt từng tool.
 - Sau can thiệp cơ khí ảnh hưởng đường chạy, rà soát lại dock, mesh, axis twist và resonance theo phạm vi tác động. Profile shuttle dùng MZV X 43,6 Hz/0,124, Y 33,4 Hz/0,080. ShakeTune dùng ADXL345 của T0 tại X180 Y168 Z20. Hook KTC chỉ dùng shaper riêng cho trục có tần số tool dương. Kiểm tra profile nào thực sự đang có hiệu lực.
 - Bàn giao bằng chứng đo được, điều kiện đo, khoảng hở tối thiểu, hiệu chuẩn phải làm lại và bậc nghiệm thu tiếp theo. Mọi thao tác với nhiệt, motion và `SAVE_CONFIG` theo cổng trên máy của sổ tay phát hành.

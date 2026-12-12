@@ -279,14 +279,14 @@ class CurrentContracts(unittest.TestCase):
         cfg.render('_REQUIRE_MOTION_PREPARATION',p)
         cfg.render('CALIBRATE_MOVE_OVER_PROBE',p)
         with self.assertRaisesRegex(ValueError,'Coarse-Z requires reference'):
-            cfg.render('CALIBRATE_COARSE_Z_OFFSETS',p)
+            cfg.render('CALIBRATE_Z_OFFSETS',p,{'TOOLS':'ALL'})
         p['gcode_macro _TOOL_HEATUP_VARS']={'is_running':1}
         with self.assertRaisesRegex(ValueError,'Preparation motion requires'):
             cfg.render('_REQUIRE_MOTION_PREPARATION',p)
         with self.assertRaisesRegex(ValueError,'competing operations'):
             cfg.render('CALIBRATE_MOVE_OVER_PROBE',p)
         with self.assertRaisesRegex(ValueError,'benchmarking'):
-            cfg.render('CALIBRATE_COARSE_Z_OFFSETS',p)
+            cfg.render('CALIBRATE_Z_OFFSETS',p,{'TOOLS':'ALL'})
 
     def test_exclusion_empty_reset_matches_native_truthiness(self):
         p=fixture(); p['gcode_macro _PRINT_STATE'].update(state='printing',used_tool_count=2)
@@ -364,6 +364,10 @@ class CurrentContracts(unittest.TestCase):
                 self.assertEqual(p['gcode_macro _PRINT_STATE']['state'],'idle')
         p=fixture(); p['toolchanger']['tool_number']=0
         with self.assertRaisesRegex(ValueError,'empty'): cfg.render('_DRYER_PARK',p)
+        p['toolchanger'].update(tool_number=-1, detected_tool_number=0)
+        with self.assertRaisesRegex(ValueError,'empty'): cfg.render('_DRYER_PARK',p)
+        p['toolchanger'].update(detected_tool_number=-1)
+        self.assertIn('G0 X175 Y310', cfg.render('_DRYER_PARK',p))
 
     def test_prime_rejects_competing_operations_and_cold_extrusion_before_output(self):
         args={'INITIAL_TOOL':'0','T0_TEMP':'220'}
@@ -380,6 +384,34 @@ class CurrentContracts(unittest.TestCase):
         p['gcode_macro _PRINT_STATE']['state']='starting'
         cfg.render('_REQUIRE_MOTION_PREPARATION',p)
         cfg.render('PRIME_LINES',p,args)
+
+    def test_prime_next_heater_follows_actual_slot_order(self):
+        p = fixture()
+        p['toolchanger']['tool_numbers'] = [4, 0, 2]
+        p['toolchanger']['tool_names'] = ['tool T4', 'tool T0', 'tool T2']
+        out = cfg.render('PRIME_LINES', p, {
+            'INITIAL_TOOL':'0', 'TOOL_TEMP':'220', 'T4_TEMP':'225', 'T2_TEMP':'230'
+        })
+        self.assertEqual([line.strip() for line in out.splitlines() if line.strip().startswith('_PRIME_LINES_TOOL')], [
+            '_PRIME_LINES_TOOL T=4 TEMP=225 SLOT=0 COUNT=3 FINAL=0 NEXT_T=2 NEXT_TEMP=230',
+            '_PRIME_LINES_TOOL T=2 TEMP=230 SLOT=1 COUNT=3 FINAL=0 NEXT_T=0 NEXT_TEMP=220',
+            '_PRIME_LINES_TOOL T=0 TEMP=220 SLOT=2 COUNT=3 FINAL=1 NEXT_TEMP=0',
+        ])
+
+    def test_dryer_dock_failure_does_not_leave_a_running_dryer(self):
+        p = fixture()
+        p['fan_generic bed_fan'] = {'speed':0}
+        replay = Replay(p)
+        replay.fail_dock = True
+        with self.assertRaisesRegex(ValueError, 'simulated dock failure'):
+            replay.run('START_DRYER', {'CHAMBER':'0'})
+        self.assertEqual(p['gcode_macro _PRINT_STATE']['state'], 'idle')
+        self.assertEqual(p['gcode_macro _DRYER_STATUS']['is_drying'], 0)
+        self.assertFalse(any(line.startswith('M140 ') for line in replay.commands))
+        out = cfg.render('START_DRYER', p, {'PARK':'0', 'CHAMBER':'0'})
+        self.assertEqual(out.count('SET_GCODE_VARIABLE MACRO=_DRYER_STATUS VARIABLE=is_drying VALUE=1'), 1)
+        p['gcode_macro _DRYER_STATUS']['is_drying'] = 1
+        assert_soft_rejected(self, cfg.render('START_DRYER', p), 'already running')
 
     def test_hardware_saved_data_readonly_and_python_unchanged(self):
         readonly_dir = ROOT / 'config/toolchanger/readonly-configs'
@@ -457,6 +489,51 @@ class CurrentContracts(unittest.TestCase):
         p['toolchanger']['detected_tool_number']=0
         with self.assertRaises(ValueError): cfg.render('_PRINT_FINISH_PARK',p)
 
+    def test_finish_restores_clearance_before_crossing_a_tall_print(self):
+        for macro in ('PRINT_END','_CUSTOM_CANCEL_CLEANUP'):
+            with self.subTest(macro=macro):
+                r = Replay(fixture(z=345))
+                r.run(macro)
+                dock = r.commands.index('UNSELECT_TOOL RESTORE_AXIS=')
+                self.assertEqual(r.commands[dock+1], 'M400')
+                moves = [line for line in r.commands[dock+1:] if line.startswith('G0 ')]
+                self.assertRegex(moves[0], r'^G0 Z347(?:\.0)? ')
+                self.assertTrue(moves[1].startswith('G0 X'))
+        p = fixture(z=331)
+        p['toolchanger'].update(tool_number=-1, detected_tool_number=-1)
+        out = cfg.render('_PRINT_FINISH_PARK', p, {'MIN_Z':'40'})
+        self.assertLess(out.index('G0 X'), out.index('G0 Z40.0'))
+
+    def test_dock_alignment_uses_known_tool_and_uncompensated_coordinates(self):
+        p = fixture()
+        p['toolchanger'].update(tool_number=4, detected_tool_number=4)
+        p['tool T4']['params_park_y'] = 0.5
+        p['toolhead']['position'] = cfg.Coord(319.5,0.5,332)
+        p['gcode_move']['gcode_position'] = cfg.Coord(319.3,0.65,332.1)
+        start = cfg.render('TOOL_ALIGN_START',p)
+        self.assertLess(start.index('G90'), start.index('_TOOL_ALIGN_START'))
+        self.assertLess(start.index('VERIFY_TOOL_DETECTED T=4'), start.index('_TOOL_ALIGN_START'))
+        self.assertLess(start.index('ENTER_DOCKING_MODE'), start.index('_TOOL_ALIGN_START'))
+        self.assertLess(start.index('_TOOL_ALIGN_START'), start.index('EXIT_DOCKING_MODE'))
+        test = cfg.render('TOOL_ALIGN_TEST',p)
+        self.assertIn("SET_TOOL_PARAMETER PARAMETER='params_park_y' VALUE=0.5",test)
+        self.assertLess(test.index('VERIFY_TOOL_DETECTED T=4'), test.index('ENTER_DOCKING_MODE'))
+        self.assertLess(test.index('ENTER_DOCKING_MODE'), test.index('TEST_TOOL_DOCKING'))
+        self.assertLess(test.index('TEST_TOOL_DOCKING'), test.index('EXIT_DOCKING_MODE'))
+        self.assertLess(test.index('EXIT_DOCKING_MODE'), test.rindex('VERIFY_TOOL_DETECTED T=4'))
+        p['gcode_move']['homing_origin'] = cfg.Coord(0,0,0.1)
+        test = cfg.render('TOOL_ALIGN_TEST',p)
+        assert_soft_rejected(self, test, 'offset')
+        self.assertNotIn('SET_TOOL_PARAMETER',test)
+        p['gcode_move']['homing_origin'] = cfg.Coord(0,0,0)
+        p['toolchanger']['detected_tool_number'] = 3
+        done = cfg.render('TOOL_ALIGN_DONE',p)
+        assert_soft_rejected(self, done, 'match')
+        self.assertNotIn('SAVE_TOOL_PARAMETER',done)
+        p['toolchanger']['detected_tool_number'] = 4
+        done = cfg.render('TOOL_ALIGN_DONE',p)
+        self.assertLess(done.index('VERIFY_TOOL_DETECTED T=4'), done.index('SAVE_TOOL_PARAMETER'))
+
     def test_print_start_reverifies_an_already_mounted_t0_after_homing(self):
         p=fixture()
         self.assertIn('VERIFY_TOOL_DETECTED T=0',cfg.render('_PRINT_START_SELECT_T0',p))
@@ -470,6 +547,8 @@ class CurrentContracts(unittest.TestCase):
             assert_soft_rejected(self, cfg.render('PRINT_START',p,params), 'already active or paused')
         p=fixture(); p['pause_resume']['is_paused']=True
         assert_soft_rejected(self, cfg.render('PRINT_START',p,params), 'already active or paused')
+        p=fixture(); p['print_stats']['state']='paused'
+        assert_soft_rejected(self, cfg.render('PRINT_START',p,params), 'already active or paused')
         for change in ({'BED_TEMP':'130'},{'TOOL_TEMP':'350'},{'T4_TEMP':'350'},{'T2_TEMP':'-1'}):
             with self.assertRaises(ValueError): cfg.render('PRINT_START',fixture(),params|change)
         p=fixture(); p['print_stats']['state']='printing'
@@ -480,6 +559,35 @@ class CurrentContracts(unittest.TestCase):
         self.assertIn('PRIME_LINES INITIAL_TOOL=1 T1_TEMP=220',out)
         self.assertIn('TEMPERATURE_WAIT SENSOR=heater_bed MINIMUM=69',out)
         self.assertNotIn('M190 S70',out)
+
+    def test_print_start_uses_the_same_requested_temperatures_for_preheat_and_prime(self):
+        p = fixture()
+        params = {'TOOL':'3', 'TOOL_TEMP':'215', 'T3_TEMP':'235', 'T1_TEMP':'225',
+                  'T4_TEMP':'240', 'BED_TEMP':'80', 'T0_PURGE_TEMP':'250'}
+        out = cfg.render('PRINT_START', p, params)
+        lines = [line.strip() for line in out.splitlines()]
+        self.assertIn('SET_GCODE_VARIABLE MACRO=_PRINT_STATE VARIABLE=used_tool_count VALUE=3', lines)
+        self.assertIn('PRIME_LINES INITIAL_TOOL=3 T1_TEMP=225 T3_TEMP=235 T4_TEMP=240', lines)
+        mesh = lines.index('BED_MESH_CALIBRATE METHOD=scan ADAPTIVE=1')
+        self.assertEqual([line for line in lines[:mesh] if line.startswith('M104 ')],
+                         ['M104 T0 S150', 'M104 T1 S150', 'M104 T2 S0', 'M104 T3 S150', 'M104 T4 S150'])
+        self.assertEqual([line for line in lines[mesh:] if line.startswith('M104 ')],
+                         ['M104 T0 S0', 'M104 T1 S225', 'M104 T2 S0', 'M104 T3 S150', 'M104 T4 S150'])
+        p['filament_switch_sensor filament_sensor_T4']['filament_detected'] = False
+        with self.assertRaisesRegex(ValueError, 'load filament into tool T4'):
+            cfg.render('PRINT_START', p, params)
+
+    def test_print_start_without_t0_purge_metadata_uses_dry_wipe(self):
+        params = {'TOOL':'2', 'T2_TEMP':'245', 'BED_TEMP':'80'}
+        out = cfg.render('PRINT_START', fixture(), params)
+        self.assertIn('CLEAN_NOZZLE MODE=DEEP TEMP=150 WIPES=3 PURGE=0', out)
+        self.assertIn('PRIME_LINES INITIAL_TOOL=2 T2_TEMP=245', out)
+        self.assertNotIn('PURGE_TEMP=', out)
+        supplied = cfg.render('PRINT_START', fixture(), params|{'T0_PURGE_TEMP':'235'})
+        self.assertIn('CLEAN_NOZZLE MODE=DEEP TEMP=150 WIPES=3 PURGE=40 PURGE_TEMP=235', supplied)
+        for invalid in ('-1', '160', '281'):
+            with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, 'T0_PURGE_TEMP'):
+                cfg.render('PRINT_START', fixture(), params|{'T0_PURGE_TEMP':invalid})
 
     def test_print_start_mesh_is_adaptive_with_objects_and_full_bed_without(self):
         params={'TOOL':'1','TOOL_TEMP':'225','T1_TEMP':'225','BED_TEMP':'80','MATERIAL':'PETG','T0_PURGE_TEMP':'260'}
@@ -520,7 +628,6 @@ class CurrentContracts(unittest.TestCase):
         self.assertIn('INITIALIZE_TOOLCHANGER', res_out)
         self.assertIn('_RESUME_AFTER_TOOL_CHECK', res_out)
         after_out = cfg.render('_RESUME_AFTER_TOOL_CHECK',p)
-        self.assertIn('VERIFY_TOOL_DETECTED T=0', after_out)
         self.assertIn('_RESUME_FINALIZE', after_out)
         # Missing filament soft-aborts in both _RESUME_AFTER_TOOL_CHECK and _RESUME_FINALIZE.
         p['filament_switch_sensor filament_sensor_T0']['filament_detected']=False
@@ -553,7 +660,32 @@ class CurrentContracts(unittest.TestCase):
         # Valid recovery clears _TOOL_RECOVERY before RESUME_BASE.
         p['gcode_macro _PRINT_STATE']['paused_tool']=0
         out_ok = cfg.render('_RESUME_FINALIZE',p,{'VELOCITY':'50'})
+        self.assertLess(out_ok.index('VERIFY_TOOL_DETECTED T=0'), out_ok.index('VARIABLE=required VALUE=0'))
         self.assertLess(out_ok.index('VARIABLE=required VALUE=0'), out_ok.index('RESUME_BASE'))
+
+    def test_resume_checks_client_runout_before_restoring_heat(self):
+        p = fixture()
+        p['pause_resume']['is_paused'] = True
+        p['gcode_macro _PRINT_STATE']['paused_tool'] = 0
+        p['gcode_macro RESUME'].update(idle_state=True, last_extruder_temp={'restore':True,'temp':220})
+        name = 'filament_switch_sensor client'
+        p['gcode_macro _CLIENT_VARIABLE']['runout_sensor'] = name
+        p[name] = {'enabled':True, 'filament_detected':False}
+        for present in (True, False):
+            with self.subTest(sensor_present=present):
+                if not present:
+                    p.pop(name)
+                out = cfg.render('_RESUME_AFTER_TOOL_CHECK', p)
+                assert_soft_rejected(self, out, 'filament sensor')
+                self.assertNotIn('_RESUME_FINALIZE', out)
+                self.assertNotIn('VARIABLE=idle_state', out)
+                final = cfg.render('_RESUME_FINALIZE', p, {'VELOCITY':'50'})
+                assert_soft_rejected(self, final, 'filament sensor')
+                self.assertNotIn('VERIFY_TOOL_DETECTED', final)
+                self.assertNotIn('RESUME_BASE', final)
+        p[name] = {'enabled':False}
+        out = cfg.render('_RESUME_AFTER_TOOL_CHECK', p)
+        self.assertLess(out.index('M109 S220'), out.index('_RESUME_FINALIZE'))
 
     def test_crash_guard_autoclears_without_manual_recovery(self):
         for name in ('RECOVER_TOOL','CONFIRM_TOOL_RECOVERY','_TOOL_RECOVERY_AFTER_INIT','_TOOL_RECOVERY_CONFIRMED'):
@@ -581,21 +713,50 @@ class CurrentContracts(unittest.TestCase):
     def test_axiscope_final_return_follows_safe_transit(self):
         p=fixture(); p['axiscope']={'probe_results':{str(t):{'z_offset':0.01*t} for t in range(5)}}
         p['toolchanger']['tool_numbers']=[4,0,1,2,3]
-        with self.assertRaises(ValueError): cfg.render('CALIBRATE_COARSE_Z_OFFSETS',p)
-        out=cfg.render('CALIBRATE_COARSE_Z_OFFSETS',p,{'CONFIRM':'1'})
+        self.assertEqual(cfg.render('CALIBRATE_ALL_Z_OFFSETS',p).strip(),
+                         'CALIBRATE_Z_OFFSETS TOOLS=ALL')
+        out=cfg.render('CALIBRATE_Z_OFFSETS',p,{'TOOLS':'ALL'})
         lines=[x.strip() for x in out.splitlines() if x.strip() and not x.strip().startswith('#')]
         self.assertEqual(sum(x.startswith('PROBE_ZSWITCH ') for x in lines),5)
-        self.assertEqual(next(x for x in lines if re.fullmatch(r'T[0-4]',x)),'T0')
-        last= max(i for i,x in enumerate(lines) if x=='T0')
-        self.assertEqual(lines[last-1],'_CALIBRATE_SAFE_TRANSIT')
+        self.assertEqual([x for x in lines if re.fullmatch(r'T[0-4]',x)], ['T0', 'T4', 'T1', 'T2', 'T3'])
+        finish=[x.strip() for x in cfg.CFG['axiscope']['finish_gcode'].splitlines() if x.strip()]
+        self.assertEqual(finish[:2], ['_CALIBRATE_SAFE_TRANSIT', 'T0'])
+        self.assertEqual(lines.count('AXISCOPE_FINISH_GCODE'), 1)
+        self.assertLess(lines.index('AXISCOPE_FINISH_GCODE'), lines.index('_CALIBRATE_COARSE_REPORT TOOLS=0,4,1,2,3'))
         for i,x in enumerate(lines):
-            if re.fullmatch(r'T[0-4]',x) and i!=last:
+            if re.fullmatch(r'T[0-4]',x):
                 self.assertEqual(lines[i-1],'AXISCOPE_BEFORE_PICKUP_GCODE')
+                self.assertEqual(lines[i+1],'VERIFY_TOOL_DETECTED T='+x[1:])
         self.assertNotIn('_AXISCOPE_CALIBRATE_ALL_Z_OFFSETS',out)
-        self.assertIn('CALIBRATE_COARSE_Z_OFFSETS',cfg.render('CALIBRATE_ALL_Z_OFFSETS',p))
-        cfg.render('_CALIBRATE_COARSE_REPORT',p)
+        self.assertNotIn('G28', lines)
+        p['toolhead']['homed_axes']=''
+        p['toolchanger']['status']='uninitialized'
+        out=cfg.render('CALIBRATE_Z_OFFSETS',p,{'TOOLS':'ALL'})
+        self.assertLess(out.index('INITIALIZE_TOOLCHANGER'),out.index('G28'))
+        self.assertLess(out.index('G28'),out.index('AXISCOPE_START_GCODE'))
+        del p['configfile']['settings']['cartographer scan_model default']
+        with self.assertRaisesRegex(ValueError, 'Cartographer.*scan model'):
+            cfg.render('CALIBRATE_Z_OFFSETS',p,{'TOOLS':'ALL'})
+        all_results={'TOOLS':'0,4,1,2,3'}
+        cfg.render('_CALIBRATE_COARSE_REPORT',p,all_results)
         del p['axiscope']['probe_results']['4']
-        with self.assertRaises(ValueError): cfg.render('_CALIBRATE_COARSE_REPORT',p)
+        with self.assertRaises(ValueError): cfg.render('_CALIBRATE_COARSE_REPORT',p,all_results)
+
+    def test_axiscope_selected_tools_probe_t0_first_and_report_only_the_selection(self):
+        p = fixture()
+        p['axiscope'] = {'probe_results': {str(t): {'z_offset': 0.01*t} for t in range(5)}}
+        for selection, order in [('T1', ['0', '1']), ('t4, 2,T0,T2', ['0', '4', '2'])]:
+            with self.subTest(selection=selection):
+                out = cfg.render('CALIBRATE_Z_OFFSETS', p, {'TOOLS': selection})
+                self.assertEqual(re.findall(r'^\s*T(\d+)\s*$', out, re.MULTILINE), order)
+                self.assertIn('_CALIBRATE_COARSE_REPORT TOOLS='+','.join(order), out)
+                report = cfg.render('_CALIBRATE_COARSE_REPORT', p, {'TOOLS': ','.join(order)})
+                self.assertEqual(re.findall(r'T(\d+) preliminary gcode_z_offset', report), order)
+                self.assertNotIn('SAVE_CONFIG', out)
+        assert_soft_rejected(self, cfg.render('CALIBRATE_Z_OFFSETS', p), 'choose tool numbers')
+        for invalid in ('T9','T4,','T0','T1.5','T-1'):
+            with self.subTest(invalid=invalid), self.assertRaises(ValueError):
+                cfg.render('CALIBRATE_Z_OFFSETS', p, {'TOOLS': invalid})
 
     def test_exclusion_queries_resets_and_single_tool_remain_available(self):
         p=fixture()
@@ -621,6 +782,8 @@ class CurrentContracts(unittest.TestCase):
             if words and words[0]=='SET_GCODE_VARIABLE':
                 args=dict(x.split('=',1) for x in words[1:])
                 p['gcode_macro '+args['MACRO']][args['VARIABLE']]=ast.literal_eval(args['VALUE'])
+        self.assertNotIn('SET_INPUT_SHAPER SHAPER_TYPE_X=',template.render(printer=p,tool=tool))
+        tool.update(params_input_shaper_freq_x=-1,params_input_shaper_freq_y=-1)
         self.assertNotIn('SET_INPUT_SHAPER SHAPER_TYPE_X=',template.render(printer=p,tool=tool))
         tool.update(params_input_shaper_freq_x=50,params_input_shaper_damping_ratio_x=0.15)
         out=template.render(printer=p,tool=tool)
@@ -654,7 +817,7 @@ class CurrentContracts(unittest.TestCase):
             ('TOOL_ALIGN_DONE', {}),
             ('TOOL_BED_MESH_CALIBRATE', {}),
             ('CALIBRATE_MOVE_OVER_PROBE', {}),
-            ('CALIBRATE_COARSE_Z_OFFSETS', {'CONFIRM': '1'}),
+            ('CALIBRATE_Z_OFFSETS', {'TOOLS': 'T4,T2'}),
             ('CLEAN_NOZZLE', {'MODE': 'TOUCH'}),
             ('PRIME_LINES', {'INITIAL_TOOL': '0', 'T0_TEMP': '220'}),
             ('START_DRYER', {'CHAMBER': '0', 'PARK': '0'}),
@@ -672,24 +835,44 @@ class CurrentContracts(unittest.TestCase):
                         p['gcode_macro _PRINT_STATE']['state'] = 'paused'
                         p['pause_resume']['is_paused'] = True
                     assert_soft_rejected(self, cfg.render(name, p, params))
+            replay=Replay(p)
+            replay.run('CALIBRATE_ALL_Z_OFFSETS')
+            assert_soft_rejected(self, '\n'.join(replay.commands))
 
     def test_cartographer_qgl_accepts_empty_shuttle_and_any_registered_tool(self):
+        out = cfg.render('QUAD_GANTRY_LEVEL', fixture())
+        self.assertEqual(out.count('_REQUIRE_TOOL_STATE'), 1)
+        self.assertLess(out.index('INITIALIZE_TOOLCHANGER'), out.index('_REQUIRE_TOOL_STATE'))
         for active in (-1, 0, 1, 2, 3, 4):
             p = fixture()
             p['toolchanger'].update(status='ready', tool_number=active, detected_tool_number=active)
-            self.assertEqual(cfg.render('_CARTOGRAPHER_REQUIRE_QGL_TOOL_STATE', p).strip(), '')
+            verification = f'VERIFY_TOOL_DETECTED T={active}' if active >= 0 else ''
+            self.assertEqual(cfg.render('_REQUIRE_TOOL_STATE', p).strip(), verification)
         p = fixture()
         p['toolchanger'].update(status='ready', tool_number=0, detected_tool_number=-1)
         with self.assertRaisesRegex(ValueError, 'disagree'):
-            cfg.render('_CARTOGRAPHER_REQUIRE_QGL_TOOL_STATE', p)
+            cfg.render('_REQUIRE_TOOL_STATE', p)
         p = fixture()
         p['toolchanger'].update(status='error', tool_number=0, detected_tool_number=0)
         with self.assertRaisesRegex(ValueError, 'disagree'):
-            cfg.render('_CARTOGRAPHER_REQUIRE_QGL_TOOL_STATE', p)
+            cfg.render('_REQUIRE_TOOL_STATE', p)
         p = fixture()
         p['toolchanger'].update(status='ready', tool_number=9, detected_tool_number=9)
         with self.assertRaisesRegex(ValueError, 'not registered'):
-            cfg.render('_CARTOGRAPHER_REQUIRE_QGL_TOOL_STATE', p)
+            cfg.render('_REQUIRE_TOOL_STATE', p)
+
+    def test_preparation_commands_soft_reject_virtual_sd_pause_during_starting(self):
+        p = fixture()
+        p['gcode_macro _PRINT_STATE']['state'] = 'starting'
+        p['print_stats']['state'] = 'paused'
+        for macro in ('G32', 'QUAD_GANTRY_LEVEL', 'PRIME_LINES', '_PRIME_LINES_TOOL',
+                      'CALIBRATE_MOVE_OVER_PROBE', 'TOOL_BED_MESH_CALIBRATE',
+                      'CLEAN_NOZZLE', '_CLEAN_NOZZLE_PURGE',
+                      '_CLEAN_NOZZLE_WIPE_PATH', '_CLEAN_NOZZLE_PARK'):
+            with self.subTest(macro=macro):
+                assert_soft_rejected(self, cfg.render(macro, p, {'STARTING':'1'}))
+        p['gcode_macro _PRINT_STATE']['used_tool_count'] = 2
+        assert_soft_rejected(self, cfg.render('EXCLUDE_OBJECT', p, {'NAME':'part'}), 'exclusion is blocked')
 
     def test_idle_timeout_while_paused_keeps_bed_and_steppers_on(self):
         template = cfg.ENV.from_string(cfg.CFG['idle_timeout']['gcode'])
