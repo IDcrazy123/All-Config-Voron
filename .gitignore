@@ -26,3 +26,6 @@ __pycache__/
 # Private Oxplow discovery/evidence and local calibration measurements.
 /extras/Printables-Package/local/
 *.local.json
+
+# Local AI agent design specs and implementation plans
+/extras/docs/superpowers/

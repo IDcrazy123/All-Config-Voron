@@ -14,6 +14,6 @@ Cấu hình Klipper và preset OrcaSlicer công khai cho Voron 2.4 khổ 350 mm.
 
 ## Chu trình in
 
-`PRINT_START` home trước khi gắp T0. Khi bàn ổn định, macro chạy QGL, lau lại T0, lấy mốc Z bằng `CARTOGRAPHER_TOUCH_HOME` và quét `BED_MESH_CALIBRATE METHOD=scan ADAPTIVE=1`. Sau đó macro khôi phục nhiệt bàn cùng tool prime đầu tiên, prime các tool được dùng rồi chuyển sang G-code đã slice. QGL thủ công chấp nhận cả shuttle rỗng hoặc bất kỳ tool `T0`–`T4` đã xác minh, và các macro bảo trì/hiệu chuẩn từ chối mềm khi đang in hoặc pause để không làm KTC rơi về `uninitialized` do bấm nhầm. Xem [hướng dẫn vận hành](extras/docs/huong-dan-he-thong-stealthchanger.md) để kiểm tra tham số Orca và điều kiện trước khi chạy.
+`PRINT_START` home trước khi gắp T0. Khi bàn ổn định, macro chạy QGL, lau lại T0, lấy mốc Z bằng `CARTOGRAPHER_TOUCH_HOME` và quét mesh adaptive khi G-code đã khai báo object, hoặc quét toàn vùng mesh cấu hình khi không có object. Sau đó macro khôi phục nhiệt bàn cùng tool prime đầu tiên, prime các tool được dùng rồi chuyển sang G-code đã slice. QGL thủ công chấp nhận cả shuttle rỗng hoặc bất kỳ tool `T0`–`T4` đã xác minh, và các macro bảo trì/hiệu chuẩn từ chối mềm khi đang in hoặc pause để không làm KTC rơi về `uninitialized` do bấm nhầm. Xem [hướng dẫn vận hành](extras/docs/huong-dan-he-thong-stealthchanger.md) để kiểm tra tham số Orca và điều kiện trước khi chạy.
 
 Giữ UUID CAN, cấu hình mạng và hiệu chuẩn riêng trên máy. Đối chiếu `SAVE_CONFIG` live trước khi triển khai. [Quy tắc quyền riêng tư](extras/docs/privacy-and-security.md)
