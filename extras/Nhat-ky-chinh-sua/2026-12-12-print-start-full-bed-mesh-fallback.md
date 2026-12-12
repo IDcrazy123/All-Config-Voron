@@ -18,7 +18,7 @@
 
 ## Đối chiếu trạng thái Live vs Git
 - `print-macros.cfg` live trùng hash với bản Git trước khi sửa (không có drift).
-- Triển khai: upload riêng file qua Moonraker khi máy idle, kiểm hash sau upload, rồi `RESTART`. Bản live cũ được giữ trong backup cục bộ.
+- Triển khai lúc 10:04, khi máy idle (`print_stats=complete`, phase `idle`, mọi heater target 0). Upload riêng `Printer-Setup/print-macros.cfg` qua Moonraker; bản tải lại từ máy có SHA-256 khớp file của commit. `RESTART` xong máy về `ready`, `configfile.warnings=[]`, `save_config_pending=false`, và `PRINT_START` đang nạp đúng logic `ADAPTIVE_MESH` (guard cũ đã bị gỡ). KTC ở `uninitialized` sau restart là bình thường. Bản live cũ được giữ trong backup cục bộ.
 
 ## Hạng mục chưa xác minh vật lý
 - Cartographer có thực sự scan toàn bàn khi không truyền `ADAPTIVE` hay không, và thời gian scan thực tế.
