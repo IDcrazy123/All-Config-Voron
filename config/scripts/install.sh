@@ -84,25 +84,41 @@ PY
 }
 check_printer_idle
 
-# SAVE_CONFIG is machine-owned. Refuse to replace a newer/different live block
-# during an ordinary software update, before any backup/config/runtime write.
-# An operator-reviewed calibration deployment can explicitly opt in to replace.
-check_calibration_drift() {
-  python3 - "${CONFIG_DIR}/printer.cfg" "${SOURCE_CONFIG_DIR}/printer.cfg" "${ALLOW_CALIBRATION_REPLACE}" <<'PY'
+# Public payloads carry only the printer.cfg body. Keep the local autosave
+# block byte-for-byte in staging. Private payloads can explicitly carry a
+# reviewed replacement, subject to the existing calibration guard.
+prepare_saved_config() {
+  python3 - "${CONFIG_DIR}/printer.cfg" "${SOURCE_CONFIG_DIR}/printer.cfg" "${ALLOW_CALIBRATION_REPLACE}" "${1:-}" <<'PY'
 from pathlib import Path
 import sys
-live, source = (Path(p) for p in sys.argv[1:3])
-if live.exists():
-    def saved(path):
-        text = path.read_text(encoding='utf-8-sig').replace('\r\n', '\n')
-        return text.partition('#*# <')[2].strip()
-    if saved(live) != saved(source):
-        if sys.argv[3] != '1':
+
+header = b'#*# <---------------------- SAVE_CONFIG ---------------------->'
+live, source = map(Path, sys.argv[1:3])
+allow_replace, staged = sys.argv[3:5]
+
+def saved(data):
+    _, marker, block = data.partition(b'\n' + header)
+    return header + block if marker else b''
+
+live_exists = live.is_file()
+live_saved = saved(live.read_bytes()) if live_exists else b''
+payload = Path(staged) if staged else source
+payload_bytes = payload.read_bytes()
+source_saved = saved(payload_bytes)
+if source_saved:
+    if live_exists and live_saved.replace(b'\r\n', b'\n').strip() != source_saved.replace(b'\r\n', b'\n').strip():
+        if allow_replace != '1':
             sys.exit('ERROR: live SAVE_CONFIG differs from the payload. Review/preserve live calibration before deployment; explicitly set VORON_ALLOW_CALIBRATION_REPLACE=1 only for a reviewed replacement.')
-        print('Reviewed calibration replacement explicitly enabled; live configuration will be backed up first.')
+        if staged:
+            print('Reviewed calibration replacement explicitly enabled; live configuration will be backed up first.')
+elif not live_saved:
+    sys.exit('ERROR: the public payload requires a local SAVE_CONFIG block. Prepare the machine calibration in a private printer.cfg before deployment.')
+elif staged:
+    payload.write_bytes(payload_bytes.rstrip(b'\r\n') + b'\n\n' + live_saved)
+    print('Preserved the machine-local SAVE_CONFIG block in the staged payload.')
 PY
 }
-check_calibration_drift
+prepare_saved_config
 
 # KTC-Easy is the sole owner of readonly-configs. All-Config deploys only the
 # user-owned toolchanger-config.cfg and tools/T*.cfg files. Refuse deployment
@@ -180,12 +196,14 @@ python3 "${SCRIPT_DIR}/render-identities.py" \
   --payload "${STAGED_CONFIG}" --live "${CONFIG_DIR}" "${IDENTITY_ARGS[@]}"
 
 RSYNC_MODE=()
+if [[ "${DRY_RUN}" == 0 ]]; then
+  check_printer_idle
+fi
+prepare_saved_config "${STAGED_CONFIG}/printer.cfg"
 if [[ "${DRY_RUN}" == 1 ]]; then
   RSYNC_MODE+=(--dry-run)
   echo "Dry run: no config, backup, or runtime files will be written."
 else
-  check_printer_idle
-  check_calibration_drift
   mkdir -p "${BACKUP_ROOT}"
   BACKUP_DIR="$(mktemp -d "${BACKUP_ROOT}/config-install-$(date +%Y%m%d-%H%M%S)-XXXXXX")"
   mkdir -p "${CONFIG_DIR}"

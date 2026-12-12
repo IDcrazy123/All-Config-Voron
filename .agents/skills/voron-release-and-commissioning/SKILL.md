@@ -43,7 +43,7 @@ Script quét mẫu dữ liệu riêng thông dụng. Rà thủ công nội dung 
 ## 3. Chuẩn bị và chạy deploy có xác nhận
 
 1. Từ Moonraker đúng máy xác minh Klipper `ready`, `print_stats` không print/pause, `pause_resume.is_paused=false`, `idle_timeout` không `Printing`, KTC không đổi hoặc init tool, `_PRINT_STATE=idle`, dryer và benchmark không chạy. Xem cờ recovery, heater target, tác vụ hiệu chuẩn và trạng thái tại máy. Thiếu object bắt buộc hoặc trạng thái chưa rõ thì giữ thao tác ở mức chỉ đọc. Sau chờ lâu hoặc thay đổi trạng thái, kiểm tra lại ngay trước ghi.
-2. Đối chiếu payload đích với chuẩn live. Dừng khi có sai lệch chưa được xử lý, đặc biệt pin cảm biến T0 và phần `SAVE_CONFIG`. Trên máy hiện tại Git còn khác phần calibration, nên dry-run từ payload không hòa giải có thể bị guard chặn. Chuẩn bị payload giữ đúng khối live nếu cần bản cập nhật thông thường. Thay thế calibration cần được duyệt từng mục trước khi dùng `VORON_ALLOW_CALIBRATION_REPLACE=1`.
+2. Đối chiếu payload đích với chuẩn live và xử lý sai lệch vận hành trước deploy. Với payload Git, installer lấy nguyên khối `SAVE_CONFIG` của `printer.cfg` tại đích và ghép trong staging riêng. Nếu thiếu khối, chuẩn bị file hiệu chuẩn riêng trước khi triển khai. Khi dùng payload riêng có sẵn khối và muốn thay calibration, duyệt từng mục trước khi dùng `VORON_ALLOW_CALIBRATION_REPLACE=1`.
 3. Chốt commit/archive thật sẽ triển khai. Trên host đích phù hợp Bash/Linux, kiểm tra `python3`, `rsync`, `patch`, đường dẫn tuyệt đối của config/backup, Moonraker đúng máy và override cần thiết. `update.sh` mặc định tải `main` bằng archive. Dùng checkout/archive đã rà nếu cần tái lập đúng revision.
 4. Từ gốc payload trên host đích chạy:
 

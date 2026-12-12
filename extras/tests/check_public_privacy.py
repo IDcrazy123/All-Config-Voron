@@ -49,6 +49,10 @@ def main() -> int:
             findings.append("shared conversation URL")
         if ORCA_PROFILE_PATH.search(content):
             findings.append("Orca profile path")
+        if relative.startswith("config/") and relative.endswith(".cfg") and re.search(
+            r"(?m)^#\*#\s*<[^\r\n]*SAVE_CONFIG", content
+        ):
+            findings.append("machine-local SAVE_CONFIG block")
         if relative not in ALLOW_REFERENCE and PRIVATE_HOST.search(content):
             findings.append("private host address")
         if findings:

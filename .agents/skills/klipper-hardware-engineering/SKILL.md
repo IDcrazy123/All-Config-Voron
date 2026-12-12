@@ -25,7 +25,7 @@ Tra [pinout M8P](../../../extras/pictures/BIGTREETECH%20MANTA%20M8P%20V2.0%20Pin
 | EBB36 V1.2 | `toolchanger/tools/T0.cfg`–`T4.cfg`, `[mcu EBB0]`–`[mcu EBB4]`, `@VORON_CAN_T0@`–`@VORON_CAN_T4@` |
 
 - Kiểm tra cùng `can0`, topology và hai đầu vật lý của bus. Khi đã cắt nguồn toàn bộ và đo đúng hai dây CAN, hai điện trở kết thúc 120 Ω song song thường cho khoảng 60 Ω. Sai số hoặc cấu hình transceiver cần đối chiếu với sơ đồ thực. Kiểm tra nhánh dây, đầu nối, sụt áp và sự tương quan lỗi theo vị trí gập dây.
-- Mỗi EBB dùng `^!EBBn:PB6` cho tool detection. Cảm biến hết nhựa là đường riêng và dây thay đổi theo tool. T0 hiện dùng `^EBB0:PB8` trên máy, còn template Git dùng `^EBB0:PB9`. Xác nhận wiring và trạng thái hai chiều trước khi chuyển payload. T2/T3 dùng PB8 trong Git, T1/T4 PB9.
+- Mỗi EBB dùng `^!EBBn:PB6` cho tool detection. Cảm biến hết nhựa là đường riêng và dây thay đổi theo tool. T0 dùng `^EBB0:PB8` trên máy và trong payload. Khi thay dây, xác nhận wiring và trạng thái hai chiều trước khi đổi cấu hình. T2/T3 dùng PB8 trong Git, T1/T4 PB9.
 - Mẫu EBB cho 5 tool: hotend PB13, NTC PA3, TMC UART PA15, quạt hotend PA0, quạt part PA1, LED PD3; tra `Tn.cfg` tương ứng trước khi sửa. Xác nhận quạt hotend theo ngưỡng cấu hình và chiều gió thực.
 - Manta: X endstop PF0, Y endstop PF4. PF2 là công tắc Axiscope tháo rời. Quạt driver PF9, CM4 PF6, Manta/enclosure PF7, quạt tuần hoàn PF8, LED buồng PD15. Nguồn đọc MCU và CM4 đã gắn với hai `temperature_fan` tương ứng.
 - Nếu topology hoặc số node thay đổi, kiểm tra đồng thời `FILES` / `LIVE_FILES` của `render-identities.py`, mapping khởi tạo riêng và test render. Chỉ render UUID vào payload riêng trên host đích.

@@ -17,6 +17,11 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[2]
 BASH = os.environ.get('VORON_TEST_BASH', shutil.which('bash') or '')
+SAVED_CONFIG = (
+    b'#*# <---------------------- SAVE_CONFIG ---------------------->\r\n'
+    b'#*# DO NOT EDIT THIS BLOCK OR BELOW. The contents are auto-generated.\r\n'
+    b'#*#\r\n#*# [heater_bed]\r\n#*# control = pid\r\n'
+)
 BASE = {'print_stats': {'state': 'standby'}, 'pause_resume': {'is_paused': False},
         'toolchanger': {'status': 'ready'}, 'idle_timeout': {'state': 'Ready'},
         'gcode_macro _PRINT_STATE': {'state': 'idle'},
@@ -60,6 +65,7 @@ class InstallerTests(unittest.TestCase):
         self.runtime.write_text('# Every tool detection pin is registered with this same callback\n')
         (self.config / 'my-machine.cfg').write_text('[gcode_macro PRIVATE_MACRO]\ngcode:\n G4 P1\n')
         (self.config / 'local-notes.md').write_text('Keep me')
+        (self.config / 'printer.cfg').write_bytes(b'[printer]\n\n' + SAVED_CONFIG)
         self.backups = self.home / 'printer_data/config_backups'
         for n in range(7):
             old = self.backups / ('config-install-20200101-00000%d' % n)
@@ -70,6 +76,7 @@ class InstallerTests(unittest.TestCase):
         python_exe = Path(sys.executable).as_posix().replace("'", "'\"'\"'")
         (bin_dir / 'python3').write_text("#!/bin/bash\nexec '" + python_exe + "' \"$@\"\n", newline='\n')
         self.calls = self.root / 'rsync-calls.txt'
+        self.staged_printer = self.root / 'staged-printer.cfg'
         (bin_dir / 'rsync').write_text(
             '#!/bin/bash\n'
             'printf "%s\\n" "$*" >> "$VORON_TEST_CALLS"\n'
@@ -79,6 +86,8 @@ class InstallerTests(unittest.TestCase):
             'if [[ "$dst" == *voron-public-payload.*/config/ ]]; then\n'
             '  mkdir -p "$dst"\n'
             '  cp -a "$src/." "$dst/"\n'
+            'elif [[ "$src" == *voron-public-payload.*/config/ ]]; then\n'
+            '  cp "$src/printer.cfg" "$VORON_TEST_STAGED_PRINTER"\n'
             'fi\n', newline='\n')
         identities = self.root / 'machine-identities.local.json'
         identities.write_text(json.dumps({key: f'{index:012x}' for index, key in
@@ -91,6 +100,7 @@ class InstallerTests(unittest.TestCase):
         Handler.state = copy.deepcopy(BASE)
         self.env = {**os.environ, 'HOME': self.home.as_posix(), 'MSYS': 'winsymlinks:lnk',
                     'VORON_TEST_BIN': bin_dir.as_posix(), 'VORON_TEST_CALLS': self.calls.as_posix(),
+                    'VORON_TEST_STAGED_PRINTER': self.staged_printer.as_posix(),
                     'VORON_CONFIG_DIR': self.config.as_posix(),
                     'VORON_BACKUP_ROOT': self.backups.as_posix(),
                     'VORON_IDENTITIES_FILE': identities.as_posix(),
@@ -153,6 +163,29 @@ class InstallerTests(unittest.TestCase):
         self.assertIn('--exclude moonraker.conf', calls)
         self.assertTrue((self.config / 'my-machine.cfg').exists())
         self.assertTrue((self.config / 'local-notes.md').exists())
+
+    def test_public_payload_keeps_live_autosave_in_staging(self):
+        printer = self.config / 'printer.cfg'
+        live = printer.read_bytes()
+        source = (self.payload / 'printer.cfg').read_bytes()
+        self.assertNotIn(b'#*# <', source)
+        for dry in (True, False):
+            with self.subTest(dry=dry):
+                result = self.run_install(dry=dry)
+                self.assertEqual(result.returncode, 0, result.stderr)
+                self.assertEqual(self.staged_printer.read_bytes(),
+                                 source.rstrip(b'\r\n') + b'\n\n' + SAVED_CONFIG)
+        self.assertEqual(printer.read_bytes(), live)
+        self.assertEqual((self.payload / 'printer.cfg').read_bytes(), source)
+
+    def test_public_payload_without_local_autosave_stops_before_writes(self):
+        (self.config / 'printer.cfg').write_bytes(b'[printer]\n')
+        self.env['VORON_ALLOW_CALIBRATION_REPLACE'] = '1'
+        result = self.run_install()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn('requires a local SAVE_CONFIG block', result.stderr)
+        self.assertFalse(self.calls.exists())
+        self.assertEqual(len(list(self.backups.iterdir())), 7)
 
     def test_real_mode_keeps_old_backups_and_unique_new_paths(self):
         for _ in range(2):

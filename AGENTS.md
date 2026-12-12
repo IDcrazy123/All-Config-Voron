@@ -15,7 +15,7 @@ Nguồn quy trình duy nhất của workspace. Đọc file này trước khi ph�
 | Đầu dò và XY/Z | Cartographer cố định trên shuttle, coil lệch Y +35 mm. Nó cung cấp Z home, QGL, scan mesh và touch. QGL chấp nhận shuttle rỗng hoặc tool đã khớp cảm biến. Axiscope camera đo XY. PF2 tháo rời chỉ đo Z tương đối sơ bộ. Lớp đầu có giám sát chốt Z. |
 | Khởi động bản in | `PRINT_START` home, xác minh T0, ổn định nhiệt, QGL, lau T0, touch, scan mesh rồi prime. Dùng `METHOD=scan ADAPTIVE=1` khi có object đã khai báo, dùng `METHOD=scan` toàn vùng mesh khi không có. Orca và `PRIME_LINES` dùng cùng toolchange retract 5 mm. |
 
-Live dùng `^EBB0:PB8` cho cảm biến hết nhựa T0. Git còn `^EBB0:PB9`. Máy cũng có calibration trong `SAVE_CONFIG` khác bản công khai. Bảo toàn giá trị đã dùng trên máy khi chuẩn bị payload. [KNOWN_ISSUES.md](KNOWN_ISSUES.md) ghi drift và hạng mục còn chờ xác minh.
+Cảm biến hết nhựa T0 dùng `^EBB0:PB8` theo cấu hình đang nạp. `SAVE_CONFIG` chỉ thuộc máy. Installer đưa khối live vào payload tạm khi cập nhật từ Git. [KNOWN_ISSUES.md](KNOWN_ISSUES.md) ghi drift và hạng mục còn chờ xác minh.
 
 ## Nguồn bằng chứng và quyền sở hữu
 
@@ -25,7 +25,7 @@ Dùng schema, sơ đồ đúng revision và phép đo để trả lời câu h�
 | --- | --- |
 | `config/` và `Orca Config/` | Payload công khai của repo. Chỉ sửa phần tự quản lý. Giữ `print_host` rỗng và giữ loopback trong mẫu `config/moonraker.conf`. So chuỗi include từ `config/printer.cfg`. |
 | `config/toolchanger/readonly-configs/` | KTC-Easy quản lý symlink live. Dùng `toolchanger-config.cfg` và các module `Printer-Setup/` nạp sau để tùy biến. |
-| `SAVE_CONFIG` và file riêng của máy | Máy sở hữu PID, model Cartographer, twist, offset và mesh sinh ra, cùng `moonraker.conf` live. Tách phần thân `printer.cfg` và khối sinh tự động khi đối chiếu. Nếu khối khác payload thì installer dừng. Chỉ dùng `VORON_ALLOW_CALIBRATION_REPLACE=1` cho thay thế từng mục đã được người vận hành duyệt. |
+| `SAVE_CONFIG` và file riêng của máy | Máy sở hữu PID, model Cartographer, twist, offset và mesh sinh ra, cùng `moonraker.conf` live. Tách phần thân `printer.cfg` và khối sinh tự động khi đối chiếu. Payload công khai chỉ có phần thân. Installer giữ khối live và dừng nếu thiếu dữ liệu hiệu chuẩn. Payload riêng chứa khối khác chỉ được thay sau khi duyệt và bật `VORON_ALLOW_CALIBRATION_REPLACE=1`. |
 | Dữ liệu cục bộ | Đọc `VORON_MOONRAKER_URL` từ `.machine.local.env`. Giữ UUID, token, địa chỉ nội bộ, đường dẫn profile cá nhân, URL chia sẻ chat, capture thô, backup và đặc tả riêng ngoài Git. Dùng vùng đã ignore như `extras/backups/`, `extras/diagnostics/` và `extras/docs/superpowers/`. |
 | Cấu hình ngoài phạm vi | CFG còn sót ở workspace cha, backup, cấu hình retired và thử nghiệm LDC1612 chỉ dùng làm tham chiếu khi có lý do. |
 
