@@ -19,4 +19,17 @@ Ngày 2026-12-12, giờ Việt Nam.
 ## Xác minh
 
 - Bộ kiểm thử cấu hình chạy 88 ca, 80 qua và 8 bỏ qua do phụ thuộc hoặc nhánh đời cũ. Các ca hồi quy mới cho park cuối in và căn dock đều qua. JSON Orca được parse và Git index được kiểm tra privacy.
-- Các thay đổi mới chỉ được đưa lên GitHub. Nghiệm thu vật lý có giám sát cho đường park sau chi tiết cao, park dryer và căn dock vẫn mở.
+
+## Nghiệm thu có giám sát gói c088c09 với T3
+
+Ngày 2026-12-12, máy chạy Klipper `v0.14.0-17` và KTC-Easy `v0.0.0-258`. Người vận hành có mặt, xác nhận đường đi trống và quan sát từng chặng chuyển động. [Gói đã nghiệm thu](https://github.com/IDcrazy123/All-Config-Voron/commit/c088c09d9f0d14caa0d7ad402620afdeda2b3807)
+
+| Hạng mục | Kết quả trên T3 |
+| --- | --- |
+| Park cuối in, 19:44:31 | Chạy `PRINT_END` nguội trên bàn trống từ Z329,695 mm để mô phỏng kết thúc bản in cao. T3 về dock và cảm biến báo shuttle rỗng. Telemetry ghi nhận shuttle nâng đến Z339,695 mm trước khi chạy ngang về X174 Y316. Người vận hành xác nhận chuyển động êm. |
+| Dryer, 19:46–19:47 | Đặt chu trình một phút với bàn 38 °C và quạt 40%. T3 về dock trước khi shuttle park ở X175 Y310 Z319. Nhiệt bàn đo được cao nhất 38,97 °C. Timer tự đưa nhiệt mục tiêu, công suất bàn và tốc độ quạt về 0. |
+| Căn dock, 19:54–19:56 | `TOOL_ALIGN_START` đưa T3 đến trước dock. `TOOL_ALIGN_TEST` tại tọa độ hiện có X247 Y0,5 Z331 ghi nhận T3 nhả rồi gắp lại qua cảm biến. Người vận hành xác nhận T3 ngồi chắc. `TOOL_ALIGN_DONE` đưa shuttle về Y120, trả tốc độ dock về 900 mm/phút và chỉ tạo các mục chờ ghi cho đúng ba tọa độ cũ của T3. |
+
+Sau khi trả T3 về dock, nạp lại Klipper để bỏ các mục chờ ghi do `DONE` tạo. Lúc 19:56:17, Klipper báo `ready`, máy ở `standby`, shuttle rỗng và đủ 7 MCU. Không có cảnh báo cấu hình hoặc mục `SAVE_CONFIG` chờ ghi. Toàn bộ `printer.cfg`, gồm khối `SAVE_CONFIG`, khớp từng byte với bản trước nghiệm thu.
+
+Các phép thử còn mở gồm park với chi tiết cao thật, nhánh `CANCEL_PRINT` trên máy, các dock T0/T1/T2/T4 và chu trình sấy đầy đủ có cuộn nhựa.
