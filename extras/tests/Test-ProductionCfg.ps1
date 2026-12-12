@@ -356,6 +356,19 @@ class CurrentContracts(unittest.TestCase):
         self.assertIn('TEMPERATURE_WAIT SENSOR=heater_bed MINIMUM=69',out)
         self.assertNotIn('M190 S70',out)
 
+    def test_print_start_mesh_is_adaptive_with_objects_and_full_bed_without(self):
+        params={'TOOL':'1','TOOL_TEMP':'225','T1_TEMP':'225','BED_TEMP':'80','MATERIAL':'PETG','T0_PURGE_TEMP':'260'}
+        p=fixture(); p['exclude_object']={'objects':[{'name':'part_1'}]}
+        out=cfg.render('PRINT_START',p,params)
+        self.assertIn('BED_MESH_CALIBRATE METHOD=scan ADAPTIVE=1',out)
+        # Orca calibration patterns (PA/flow) emit no EXCLUDE_OBJECT_DEFINE.
+        p=fixture(); p['exclude_object']={'objects':[]}
+        out=cfg.render('PRINT_START',p,params)
+        mesh=[l.strip() for l in out.splitlines() if l.strip().startswith('BED_MESH_CALIBRATE')]
+        self.assertEqual(mesh,['BED_MESH_CALIBRATE METHOD=scan'])
+        self.assertIn('full-bed',out.lower())
+        self.assertIn('G28',out)
+
     def test_soak_uses_one_duration_for_cold_warm_hot_and_manual_cases(self):
         base={'BED_TEMP':'100','MATERIAL':'ABS'}
         for extra,expected in [({'BED_START':'25'},'G4 P90000'),
